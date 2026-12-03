@@ -215,6 +215,7 @@ custom:
     - "android/app/src/main/jniLibs"
   manifest: "android/app/src/main/AndroidManifest.xml"
   resources: "android/app/src/main/res"
+  assets: "android/app/src/main/assets"
   abis:
     - "arm64-v8a"
   minApi: 26

@@ -151,6 +151,21 @@ func (t *CustomTarget) Prepare(cfg *config.Config, templatePath, outPath string)
 		}
 		fmt.Printf("custom: injecting %d jniLibs\n", len(libs))
 	}
+        // ── 5.5. inject assets ──────────────────────────────────
+        if cs.Assets != "" {
+                assetsDir := cfg.Resolve(cs.Assets)
+                if _, err := os.Stat(assetsDir); err == nil {
+                        assetFiles, err := apkutil.CollectAssets(assetsDir)
+                        if err != nil {
+                                return fmt.Errorf("custom: assets: %w", err)
+                        }
+                        for k, v := range assetFiles {
+                                inject[k] = v
+                        }
+                        fmt.Printf("custom: injecting %d assets\n", len(assetFiles))
+                }
+        }
+
 	if err := apkutil.InjectIntoAPK(baseAPK, inject); err != nil {
 		return fmt.Errorf("custom: %w", err)
 	}

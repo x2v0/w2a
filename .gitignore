@@ -110,3 +110,10 @@ cmd/*-test/
 templates/x2v0-resume/build/
 _work/
 *.log
+# Build artifacts (не коммитим)
+build/
+dist/
+*.apk
+*.apk.idsig
+*.apk.signed.tmp.idsig
+*.so

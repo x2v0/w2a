@@ -182,3 +182,28 @@ func copyFile(src, dst string) error {
 	_, err = io.Copy(out, in)
 	return err
 }
+
+// CollectAssets recursively walks dir and returns a map of APK asset paths to absolute file paths.
+func CollectAssets(dir string) (map[string]string, error) {
+        out := make(map[string]string)
+        absDir, err := filepath.Abs(dir)
+        if err != nil {
+                return nil, err
+        }
+        err = filepath.Walk(absDir, func(p string, info os.FileInfo, err error) error {
+                if err != nil {
+                        return err
+                }
+                if info.IsDir() {
+                        return nil
+                }
+                rel, err := filepath.Rel(absDir, p)
+                if err != nil {
+                        return err
+                }
+                apkPath := "assets/" + filepath.ToSlash(rel)
+                out[apkPath] = p
+                return nil
+        })
+        return out, err
+}

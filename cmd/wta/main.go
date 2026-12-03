@@ -22,19 +22,30 @@ const usage = `wta — w2a CLI
 Usage:
   wta build    -c wta.yaml [--json]     Build APK from config
   wta sign <apk>                         Sign APK (apksigner wrapper)
-wta validate -c wta.yaml              Validate config only
-  wta inspect  <apk> [-v] [--json]      Inspect built APK
-  wta types                             List supported app types
+  wta validate -c wta.yaml               Validate config only
+  wta inspect  <apk> [-v] [--json]       Inspect built APK
+  wta types                              List supported app types
   wta test     <dir> [--json] [--filter <s>] [--list]  Build/list *.yaml
-  wta init     -type web -name "..."    Generate starter wta.yaml
-  wta version                           Print version
+  wta init     -type web -name "..."     Generate starter wta.yaml
+  wta version                            Print version
+  wta doctor                             Check environment (SDK, tools)
+  wta verify   <apk>                     Verify APK signature
 
 Examples:
-  wta build -c examples/web.yaml
-  wta build -c wta.yaml --json
-  wta validate -c examples/html.yaml
-  wta inspect /sdcard/Download/app.apk
-  wta init -type web -name "My App" -package com.me.app > wta.yaml
+  wta build -c examples/01-web.yaml
+  wta build -c examples/04-go.yaml
+  wta build -c examples/x2v0-lab/wta.yaml
+  wta init -type custom -name "My App" -package com.me.app > wta.yaml
+
+Templates:
+  Внутренние шаблоны (каркасы APK) лежат в shells/ (используются автоматически).
+  Примеры конфигов и проектов лежат в examples/.
+
+Assets (type: custom):
+  В wta.yaml для type: custom можно указать путь к папке assets/:
+    custom:
+      assets: "android/app/src/main/assets"
+  Все файлы из этой папки будут упакованы в APK.
 `
 
 func main() {
