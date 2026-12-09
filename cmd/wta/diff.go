@@ -54,6 +54,9 @@ func cmdDiff(args []string) {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		enc.Encode(out)
+		if len(diffs) > 0 {
+			os.Exit(1)
+		}
 		return
 	}
 
@@ -66,6 +69,7 @@ func cmdDiff(args []string) {
 		fmt.Printf("  %-40s  %v -> %v\n", d.Path, fmtVal(d.Left), fmtVal(d.Right))
 	}
 	fmt.Printf("\n%d field(s) differ\n", len(diffs))
+	os.Exit(1)
 }
 
 func fmtVal(v interface{}) string {
