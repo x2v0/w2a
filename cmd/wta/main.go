@@ -30,7 +30,7 @@ Usage:
   wta strings  <apk> [--json]            Print decoded strings.xml
   wta types                              List supported app types
   wta test     <dir> [--json] [--filter <s>] [--list]  Build/list *.yaml
-  wta init     -type web -name "..."     Generate starter wta.yaml
+  wta init     -type <name> -name "..."  Generate starter wta.yaml (--list to see types)
   wta version                            Print version
   wta doctor                             Check environment (SDK, tools)
   wta verify   <apk>                     Verify APK signature
@@ -415,13 +415,27 @@ func cmdValidate(args []string) {
 }
 
 func cmdInit(args []string) {
+	// Prescan --template (value flag) before flag.Parse.
+	// Go's flag package stops at first positional; prescan lets --template
+	// come before positionals. --template is an alias for -type.
+	args, tmplVal, tmplOn := prescanFlag(args, "template")
+
 	fs := flag.NewFlagSet("init", flag.ExitOnError)
 	typ := fs.String("type", "web", "app type")
 	name := fs.String("name", "My App", "app name")
 	pkg := fs.String("package", "com.example.app", "package name")
 	url := fs.String("url", "https://example.com", "target URL (for type=web)")
 	withDebug := fs.Bool("with-debug", false, "scaffold ./html-project/ with mtapi-debug.js (only for -type html)")
+	listOn := fs.Bool("list", false, "list available templates and exit")
 	fs.Parse(args)
+
+	if *listOn {
+		printInitList()
+		return
+	}
+	if tmplOn {
+		*typ = tmplVal
+	}
 
 	tmpl := starterYAML(*typ, *name, *pkg, *url)
 	fmt.Print(tmpl)
