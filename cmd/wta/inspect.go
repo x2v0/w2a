@@ -24,9 +24,11 @@ func cmdInspect(args []string) {
 	showLibs := fs.Bool("libs", false, "list lib/ entries per ABI")
 	showPerms := fs.Bool("permissions", false, "list declared permissions")
 	showSig := fs.Bool("signature", false, "show APK signature (apksigner)")
+	args, diffVal, _ := prescanFlag(args, "diff")
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: wta inspect [flags] <apk>\n\n")
 		fs.PrintDefaults()
+		fmt.Fprintf(os.Stderr, "\n  --diff <apk2>  compare against another APK (exit 1 on diff)\n")
 	}
 	// Go's flag package stops at first non-flag arg.
 	// Reorder: "-flag" args first, positional last, so
@@ -51,9 +53,57 @@ func cmdInspect(args []string) {
 	}
 	path := fs.Arg(0)
 
+	if diffVal != "" {
+		changed, err := runInspectDiff(path, diffVal, *asJSON)
+		if err != nil {
+			die(err)
+		}
+		if changed {
+			os.Exit(1)
+		}
+		return
+	}
+
 	if err := runInspect(path, *verbose, *asJSON, *showTree, *showSize, *showAssets, *showLibs, *showPerms, *showSig); err != nil {
 		die(err)
 	}
+}
+
+// runInspectDiff compares two APKs field-by-field via inspect --json.
+// Returns true if they differ (caller should exit 1, Hipp-style).
+func runInspectDiff(leftPath, rightPath string, asJSON bool) (bool, error) {
+	la, err := execInspect(leftPath)
+	if err != nil {
+		return false, fmt.Errorf("diff: inspect %s: %w", leftPath, err)
+	}
+	ra, err := execInspect(rightPath)
+	if err != nil {
+		return false, fmt.Errorf("diff: inspect %s: %w", rightPath, err)
+	}
+	diffs := diffMaps(la, ra, "")
+	if asJSON {
+		out := map[string]interface{}{
+			"left":    leftPath,
+			"right":   rightPath,
+			"changed": diffs,
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		if err := enc.Encode(out); err != nil {
+			return false, err
+		}
+		return len(diffs) > 0, nil
+	}
+	fmt.Printf("inspect --diff: %s  vs  %s\n", leftPath, rightPath)
+	if len(diffs) == 0 {
+		fmt.Println("  (identical)")
+		return false, nil
+	}
+	for _, d := range diffs {
+		fmt.Printf("  %-40s  %v -> %v\n", d.Path, fmtVal(d.Left), fmtVal(d.Right))
+	}
+	fmt.Printf("\n%d field(s) differ\n", len(diffs))
+	return true, nil
 }
 
 // runInspect is the CLI entry point (writes to os.Stdout).
