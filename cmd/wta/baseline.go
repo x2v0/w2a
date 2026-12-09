@@ -105,8 +105,6 @@ func cmdBaselineSave(args []string) {
 	}
 }
 
-var defaultIgnorePaths = []string{"file", "buildTime"}
-
 func cmdBaselineCompare(args []string) {
 	args, jsonOn := extractJSONFlag(args)
 	args, ignoreVal, _ := prescanFlag(args, "ignore")
@@ -121,15 +119,6 @@ func cmdBaselineCompare(args []string) {
 	}
 	apkPath, baselinePath := expandHome(fs.Arg(0)), expandHome(fs.Arg(1))
 
-	ignoreSet := map[string]bool{}
-	ignoreList := defaultIgnorePaths
-	if *ignore != "" {
-		ignoreList = strings.Split(*ignore, ",")
-	}
-	for _, p := range ignoreList {
-		ignoreSet[strings.TrimSpace(p)] = true
-	}
-
 	baseDoc, err := readBaseline(baselinePath)
 	if err != nil {
 		die(fmt.Errorf("baseline compare: %w", err))
@@ -140,19 +129,7 @@ func cmdBaselineCompare(args []string) {
 	}
 
 	diffs := diffMaps(baseDoc.Inspect, cur, "")
-	var filtered []fieldDiff
-	for _, d := range diffs {
-		skip := false
-		for ip := range ignoreSet {
-			if d.Path == ip || strings.HasPrefix(d.Path, ip+".") {
-				skip = true
-				break
-			}
-		}
-		if !skip {
-			filtered = append(filtered, d)
-		}
-	}
+	filtered := filterDiffs(diffs, *ignore)
 
 	if *asJSON {
 		out := map[string]interface{}{

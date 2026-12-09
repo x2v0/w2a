@@ -18,11 +18,13 @@ type fieldDiff struct {
 
 func cmdDiff(args []string) {
 	args, jsonOn := extractJSONFlag(args)
+	args, ignoreVal, _ := prescanFlag(args, "ignore")
 	fs := flag.NewFlagSet("diff", flag.ExitOnError)
 	asJSON := fs.Bool("json", jsonOn, "machine-readable JSON output")
 	fs.Usage = func() {
-		fmt.Fprintf(os.Stderr, "Usage: wta diff <a.apk> <b.apk> [--json]\n\n")
+		fmt.Fprintf(os.Stderr, "Usage: wta diff <a.apk> <b.apk> [--json] [--ignore path1,path2]\n\n")
 		fmt.Fprintf(os.Stderr, "Compares two APKs field-by-field (via inspect --json).\n")
+		fmt.Fprintf(os.Stderr, "Default ignore: file,buildTime (noise, not structural).\n")
 		fs.PrintDefaults()
 	}
 	fs.Parse(args)
@@ -41,7 +43,7 @@ func cmdDiff(args []string) {
 		die(fmt.Errorf("diff: inspect %s: %w", right, err))
 	}
 
-	diffs := diffMaps(la, ra, "")
+	diffs := filterDiffs(diffMaps(la, ra, ""), ignoreVal)
 
 	if *asJSON {
 		out := map[string]interface{}{
