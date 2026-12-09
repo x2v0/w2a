@@ -1,0 +1,132 @@
+package main
+
+import (
+	"bytes"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"os"
+	"reflect"
+	"sort"
+)
+
+type fieldDiff struct {
+	Path  string      `json:"path"`
+	Left  interface{} `json:"left,omitempty"`
+	Right interface{} `json:"right,omitempty"`
+}
+
+func cmdDiff(args []string) {
+	args, jsonOn := extractJSONFlag(args)
+	fs := flag.NewFlagSet("diff", flag.ExitOnError)
+	asJSON := fs.Bool("json", jsonOn, "machine-readable JSON output")
+	fs.Usage = func() {
+		fmt.Fprintf(os.Stderr, "Usage: wta diff <a.apk> <b.apk> [--json]\n\n")
+		fmt.Fprintf(os.Stderr, "Compares two APKs field-by-field (via inspect --json).\n")
+		fs.PrintDefaults()
+	}
+	fs.Parse(args)
+	if fs.NArg() < 2 {
+		fs.Usage()
+		os.Exit(2)
+	}
+	left, right := fs.Arg(0), fs.Arg(1)
+
+	la, err := execInspect(left)
+	if err != nil {
+		die(fmt.Errorf("diff: inspect %s: %w", left, err))
+	}
+	ra, err := execInspect(right)
+	if err != nil {
+		die(fmt.Errorf("diff: inspect %s: %w", right, err))
+	}
+
+	diffs := diffMaps(la, ra, "")
+
+	if *asJSON {
+		out := map[string]interface{}{
+			"left":    left,
+			"right":   right,
+			"changed": diffs,
+		}
+		enc := json.NewEncoder(os.Stdout)
+		enc.SetIndent("", "  ")
+		enc.Encode(out)
+		return
+	}
+
+	fmt.Printf("diff: %s  vs  %s\n", left, right)
+	if len(diffs) == 0 {
+		fmt.Println("  (identical)")
+		return
+	}
+	for _, d := range diffs {
+		fmt.Printf("  %-40s  %v -> %v\n", d.Path, fmtVal(d.Left), fmtVal(d.Right))
+	}
+	fmt.Printf("\n%d field(s) differ\n", len(diffs))
+}
+
+func fmtVal(v interface{}) string {
+	if v == nil {
+		return "(absent)"
+	}
+	b, err := json.Marshal(v)
+	if err != nil {
+		return fmt.Sprintf("%v", v)
+	}
+	s := string(b)
+	if len(s) > 80 {
+		s = s[:77] + "..."
+	}
+	return s
+}
+
+func execInspect(path string) (map[string]interface{}, error) {
+	var buf bytes.Buffer
+	if err := runInspectTo(&buf, path, false, true, false, false, false, false, false, false); err != nil {
+		return nil, err
+	}
+	var m map[string]interface{}
+	if err := json.Unmarshal(buf.Bytes(), &m); err != nil {
+		return nil, fmt.Errorf("parse JSON: %w", err)
+	}
+	return m, nil
+}
+
+func diffMaps(a, b map[string]interface{}, prefix string) []fieldDiff {
+	var out []fieldDiff
+	seen := map[string]bool{}
+	for k, av := range a {
+		seen[k] = true
+		bv, ok := b[k]
+		path := k
+		if prefix != "" {
+			path = prefix + "." + k
+		}
+		if !ok {
+			out = append(out, fieldDiff{Path: path, Left: av, Right: nil})
+			continue
+		}
+		am, aok := av.(map[string]interface{})
+		bm, bok := bv.(map[string]interface{})
+		if aok && bok {
+			out = append(out, diffMaps(am, bm, path)...)
+			continue
+		}
+		if !reflect.DeepEqual(av, bv) {
+			out = append(out, fieldDiff{Path: path, Left: av, Right: bv})
+		}
+	}
+	for k, bv := range b {
+		if seen[k] {
+			continue
+		}
+		path := k
+		if prefix != "" {
+			path = prefix + "." + k
+		}
+		out = append(out, fieldDiff{Path: path, Left: nil, Right: bv})
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
+	return out
+}

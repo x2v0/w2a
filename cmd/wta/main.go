@@ -24,6 +24,9 @@ Usage:
   wta sign <apk>                         Sign APK (apksigner wrapper)
   wta validate -c wta.yaml               Validate config only
   wta inspect  <apk> [-v] [--json]       Inspect built APK
+  wta diff     <a.apk> <b.apk> [--json]  Compare two APKs
+  wta dump-manifest <apk>                Print decoded AndroidManifest.xml
+  wta baseline <save|compare|list> ...   Snapshot / diff against baseline
   wta types                              List supported app types
   wta test     <dir> [--json] [--filter <s>] [--list]  Build/list *.yaml
   wta init     -type web -name "..."     Generate starter wta.yaml
@@ -32,6 +35,7 @@ Usage:
   wta verify   <apk>                     Verify APK signature
 
 Examples:
+  wta diff   build/v1.apk build/v2.apk
   wta build -c examples/01-web.yaml
   wta build -c examples/04-go.yaml
   wta build -c examples/x2v0-lab/wta.yaml
@@ -63,6 +67,12 @@ func main() {
 		cmdInit(os.Args[2:])
 	case "inspect":
 		cmdInspect(os.Args[2:])
+	case "diff":
+		cmdDiff(os.Args[2:])
+	case "dump-manifest":
+		cmdDumpManifest(os.Args[2:])
+	case "baseline":
+		cmdBaseline(os.Args[2:])
 	case "types":
 		cmdTypes(os.Args[2:])
 	case "test":

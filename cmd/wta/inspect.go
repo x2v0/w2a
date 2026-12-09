@@ -2,8 +2,12 @@ package main
 
 import (
 	"archive/zip"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"strings"
 
@@ -52,7 +56,12 @@ func cmdInspect(args []string) {
 	}
 }
 
+// runInspect is the CLI entry point (writes to os.Stdout).
 func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig bool) error {
+	return runInspectTo(os.Stdout, path, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig)
+}
+
+func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig bool) error {
 	a, err := apk.LoadAPK(path)
 	if err != nil {
 		return err
@@ -64,17 +73,16 @@ func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, sh
 	}
 	defer zr.Close()
 
-	// tree / size modes (early return, text-only)
 	if showTree || showSize {
 		var totalSize int64
 		if st, err := os.Stat(path); err == nil {
 			totalSize = st.Size()
 		}
 		if showTree {
-			fmt.Printf("%s (%s compressed)\n", path, humanBytes(uint64(totalSize)))
+			fmt.Fprintf(w, "%s (%s compressed)\n", path, humanBytes(uint64(totalSize)))
 			renderTree(buildTree(zr.File), "")
 			if showSize {
-				fmt.Println()
+				fmt.Fprintln(w)
 			}
 		}
 		if showSize {
@@ -83,12 +91,11 @@ func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, sh
 		return nil
 	}
 
-	// detail views (early return, text-only)
 	if showAssets || showLibs || showPerms || showSig {
 		first := true
 		sep := func() {
 			if !first {
-				fmt.Println()
+				fmt.Fprintln(w)
 			}
 			first = false
 		}
@@ -121,7 +128,6 @@ func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, sh
 		}
 	}
 
-	// Config contents if present
 	cfgText := ""
 	for _, name := range []string{"assets/app_config.json", "assets/webtoapp/config.json"} {
 		for _, f := range zr.File {
@@ -141,34 +147,152 @@ func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, sh
 		}
 	}
 
+	manifest := a.InspectManifest()
+	abis := a.InspectAbis()
+	signing := a.InspectSigning(path)
+	alignment := a.InspectAlignment(&zr.Reader)
+	elfInfo := apk.InspectElf(&zr.Reader)
+	dexInfo := apk.InspectDex(&zr.Reader)
+	entryCRC := apk.InspectEntryCRC(&zr.Reader)
+	dups := apk.InspectDuplicates(&zr.Reader)
+	bombs := apk.InspectZipBombs(&zr.Reader)
+	buildTime := apk.InspectBuildTime(&zr.Reader)
+	icons := apk.InspectIcons(a)
+
 	if asJSON {
-		fmt.Printf(`{"file":%q,"package":%q,"versionCode":%d,"versionName":%q,`+
-			`"entries":%d,"stored":%d,"deflated":%d,"config":%q}`+"\n",
-			path, a.Package(), a.VersionCode(), a.VersionName(),
-			len(a.Archive.Entries), stored, deflated, cfgText)
+		type jniLib struct {
+			Path   string `json:"path"`
+			Size   uint64 `json:"size"`
+			SHA256 string `json:"sha256"`
+		}
+		var libs []jniLib
+		for _, f := range zr.File {
+			if !strings.HasPrefix(f.Name, "lib/") {
+				continue
+			}
+			rc, err := f.Open()
+			if err != nil {
+				continue
+			}
+			h := sha256.New()
+			if _, err := io.Copy(h, rc); err != nil {
+				rc.Close()
+				continue
+			}
+			rc.Close()
+			libs = append(libs, jniLib{
+				Path:   f.Name,
+				Size:   f.UncompressedSize64,
+				SHA256: hex.EncodeToString(h.Sum(nil)),
+			})
+		}
+		apkSHA, _ := fileSHA256(path)
+		out := map[string]interface{}{
+			"file":        path,
+			"package":     a.Package(),
+			"versionCode": a.VersionCode(),
+			"versionName": a.VersionName(),
+			"entries":     len(a.Archive.Entries),
+			"stored":      stored,
+			"deflated":    deflated,
+			"config":      cfgText,
+			"apkSha256":   apkSHA,
+			"jniLibs":     libs,
+			"manifest":    manifest,
+			"abis":        abis,
+			"signing":     signing,
+			"alignment":   alignment,
+			"elf":         elfInfo,
+			"dex":         dexInfo,
+			"entryCRC":    entryCRC,
+			"duplicates":  dups,
+			"zipBombs":    bombs,
+			"buildTime":   buildTime,
+			"icon":        icons,
+		}
+		enc := json.NewEncoder(w)
+		enc.SetIndent("", "  ")
+		enc.Encode(out)
 		return nil
 	}
 
-	fmt.Printf("file:        %s\n", path)
-	fmt.Printf("package:     %s\n", a.Package())
-	fmt.Printf("versionCode: %d\n", a.VersionCode())
-	fmt.Printf("versionName: %s\n", a.VersionName())
-	fmt.Printf("entries:     %d\n", len(a.Archive.Entries))
-	fmt.Printf("stored:      %d\n", stored)
-	fmt.Printf("deflated:    %d\n", deflated)
+	fmt.Fprintf(w, "file:        %s\n", path)
+	fmt.Fprintf(w, "package:     %s\n", a.Package())
+	fmt.Fprintf(w, "versionCode: %d\n", a.VersionCode())
+	fmt.Fprintf(w, "versionName: %s\n", a.VersionName())
+	fmt.Fprintf(w, "entries:     %d\n", len(a.Archive.Entries))
+	fmt.Fprintf(w, "stored:      %d\n", stored)
+	fmt.Fprintf(w, "deflated:    %d\n", deflated)
+
+	fmt.Fprintln(w, "--- manifest ---")
+	fmt.Fprintf(w, "  label:                 %s\n", manifest.Label)
+	fmt.Fprintf(w, "  minSdk:                %d\n", manifest.MinSdk)
+	fmt.Fprintf(w, "  targetSdk:             %d\n", manifest.TargetSdk)
+	fmt.Fprintf(w, "  compileSdk:            %d\n", manifest.CompileSdk)
+	fmt.Fprintf(w, "  extractNativeLibs:     %v\n", manifest.ExtractNativeLibs)
+	fmt.Fprintf(w, "  usesCleartextTraffic:  %v\n", manifest.UsesCleartextTraffic)
+	fmt.Fprintf(w, "  debuggable:            %v\n", manifest.Debuggable)
+	if len(manifest.ForegroundServiceTypes) > 0 {
+		fmt.Fprintf(w, "  foregroundServiceType: %v\n", manifest.ForegroundServiceTypes)
+	}
+
+	fmt.Fprintln(w, "--- abis ---")
+	fmt.Fprintf(w, "  declared: %v\n", abis.Declared)
+	fmt.Fprintf(w, "  present:  %v\n", abis.Present)
+
+	fmt.Fprintln(w, "--- signing ---")
+	fmt.Fprintf(w, "  v1=%v v2=%v v3=%v v3_1=%v v4=%v\n",
+		signing.V1, signing.V2, signing.V3, signing.V3_1, signing.V4)
+	if signing.CertSha256 != "" {
+		fmt.Fprintf(w, "  cert:   %s\n", signing.CertSha256)
+		fmt.Fprintf(w, "  dn:     %s\n", signing.CertDn)
+		fmt.Fprintf(w, "  expiry: %s\n", signing.CertExpiry)
+	}
+
+	fmt.Fprintln(w, "--- alignment ---")
+	fmt.Fprintf(w, "  zipalign4:   %v\n", alignment.Zipalign4)
+	fmt.Fprintf(w, "  zipalign16k: %v\n", alignment.Zipalign16k)
+	for path, al := range alignment.ElfPAlign {
+		fmt.Fprintf(w, "  elfPAlign %-40s %d\n", path, al)
+	}
+
+	fmt.Fprintln(w, "--- tier2 ---")
+	fmt.Fprintf(w, "  dex:        count=%d methods=%d limit=%d\n",
+		dexInfo.Count, dexInfo.MethodsEstimate, dexInfo.Limit)
+	fmt.Fprintf(w, "  entryCRC:   ok=%v", entryCRC.OK)
+	if len(entryCRC.Mismatched) > 0 {
+		fmt.Fprintf(w, " mismatched=%v", entryCRC.Mismatched)
+	}
+	fmt.Fprintln(w)
+	fmt.Fprintf(w, "  duplicates: %d\n", len(dups))
+	if len(dups) > 0 {
+		fmt.Fprintf(w, "    %v\n", dups)
+	}
+	fmt.Fprintf(w, "  zipBombs:   %d\n", len(bombs))
+	for _, b := range bombs {
+		fmt.Fprintf(w, "    %s %.1fx (%d -> %d)\n", b.Path, b.Ratio, b.Stored, b.Compress)
+	}
+	fmt.Fprintf(w, "  buildTime:  %s\n", buildTime)
+	fmt.Fprintf(w, "  icons:      %d\n", len(icons))
+	for _, ic := range icons {
+		fmt.Fprintf(w, "    %s (%d bytes, %s)\n", ic.Path, ic.Size, ic.Folder)
+	}
+	for _, e := range elfInfo {
+		fmt.Fprintf(w, "  elf: %-40s %s/%s/%s static=%v\n", e.Path, e.Class, e.Machine, e.Type, e.Static)
+	}
 
 	if cfgText != "" {
-		fmt.Printf("--- config ---\n%s\n", cfgText)
+		fmt.Fprintf(w, "--- config ---\n%s\n", cfgText)
 	}
 
 	if verbose {
-		fmt.Println("--- entries ---")
+		fmt.Fprintln(w, "--- entries ---")
 		for _, f := range zr.File {
 			m := "Deflate"
 			if f.Method == zip.Store {
 				m = "Stored"
 			}
-			fmt.Printf("  %-50s %10d  %s\n", f.Name, f.UncompressedSize64, m)
+			fmt.Fprintf(w, "  %-50s %10d  %s\n", f.Name, f.UncompressedSize64, m)
 		}
 	}
 	return nil

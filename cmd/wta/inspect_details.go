@@ -2,7 +2,10 @@ package main
 
 import (
 	"archive/zip"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io"
 	"os/exec"
 	"sort"
 	"strings"
@@ -63,7 +66,15 @@ func printLibs(zr *zip.Reader) {
 		sort.Slice(abi[a], func(i, j int) bool { return abi[a][i].Name < abi[a][j].Name })
 		for _, f := range abi[a] {
 			base := strings.TrimPrefix(f.Name, "lib/"+a+"/")
-			fmt.Printf("    %-50s %10s\n", base, humanBytes(f.UncompressedSize64))
+			sha := ""
+			if rc, err := f.Open(); err == nil {
+				h := sha256.New()
+				if _, err := io.Copy(h, rc); err == nil {
+					sha = hex.EncodeToString(h.Sum(nil))[:16]
+				}
+				rc.Close()
+			}
+			fmt.Printf("    %-40s %10s  %s\n", base, humanBytes(f.UncompressedSize64), sha)
 		}
 	}
 }

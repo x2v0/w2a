@@ -42,6 +42,11 @@ cd ~/w2a/templates/x2v0-lab && make build
 ```bash
 wta build -c wta.yaml               # Собрать APK
 wta inspect file.apk --permissions  # Показать разрешения
+wta inspect file.apk --json         # manifest/abis/signing/alignment/elf/dex/...
+wta diff a.apk b.apk                # Сравнить два APK
+wta dump-manifest file.apk          # Декодировать AndroidManifest.xml
+wta baseline save file.apk -out b.json
+wta baseline compare file.apk b.json  # exit 1 при регрессии
 wta validate -c wta.yaml            # Проверить конфиг
 ```
 
