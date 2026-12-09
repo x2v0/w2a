@@ -20,7 +20,7 @@ import (
 const usage = `wta — w2a CLI
 
 Usage:
-  wta build    -c wta.yaml [--json]     Build APK from config
+  wta build    -c wta.yaml [--template builtin:minimal]  Build APK (builtin:minimal|webview)
   wta sign <apk>                         Sign APK (apksigner wrapper)
   wta validate -c wta.yaml               Validate config only
   wta inspect  <apk> [-v] [--json] [--diff <apk2>]   Inspect APK / diff two
@@ -128,6 +128,11 @@ func cmdBuild(args []string) {
 		cfg.Output.Path = *outOverride
 	}
 	if *templateOverride != "" {
+		if resolved, err := resolveBuiltinTemplate(*templateOverride); err != nil {
+			die(err)
+		} else if resolved != "" {
+			*templateOverride = resolved
+		}
 		cfg.Template.APK = *templateOverride
 	}
 	// CLI overrides for sign decision (nil = auto via sign.yaml)
@@ -304,8 +309,15 @@ func cmdValidate(args []string) {
 			tmplPath = "app/src/main/assets/template/webview_shell.apk"
 		}
 		tmplPath = cfg.Resolve(tmplPath)
-		if _, err := os.Stat(tmplPath); err != nil {
-			add("template", false, tmplPath, "not found", "set template.apk: path/to/shell.apk, or WTA_TEMPLATE env, or use -type custom (no template)")
+		if strings.HasPrefix(tmplPath, "builtin:") {
+			if resolved, err := resolveBuiltinTemplate(tmplPath); err != nil {
+				add("template", false, tmplPath, "builtin: "+err.Error())
+			} else {
+				tmplPath = resolved
+				add("template", true, tmplPath, "")
+			}
+		} else if _, err := os.Stat(tmplPath); err != nil {
+			add("template", false, tmplPath, "not found", "set template.apk: path/to/shell.apk, or WTA_TEMPLATE env, or builtin:minimal, or use -type custom (no template)")
 		} else {
 			add("template", true, tmplPath, "")
 		}

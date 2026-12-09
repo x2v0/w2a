@@ -49,6 +49,10 @@ func printInitList() {
 		}
 	}
 	fmt.Println()
+	fmt.Println("Builtin templates (--template builtin:<name> on build):")
+	fmt.Println("    minimal       Java WebView shell (~29 KB, 0 Kotlin, 0 Compose)")
+	fmt.Println("    webview       same as minimal")
+	fmt.Println()
 	fmt.Println("Examples:")
 	fmt.Println(`  wta init -type web -name "My App" -package com.me.app > wta.yaml`)
 	fmt.Println(`  wta init -type chat -name "My Chat"`)
