@@ -7,7 +7,7 @@ GO      ?= go
 BIN_DIR ?= bin
 CMDS    := $(notdir $(wildcard cmd/*))
 
-.PHONY: all build test test-v fmt vet clean
+.PHONY: all build test check test-v fmt vet clean
 
 all: build
 
@@ -22,6 +22,9 @@ build:
 # ─── Test / lint ─────────────────────────────────────────────
 test:
 	$(GO) test ./...
+
+check: build test  ## Build all binaries + run tests (one command)
+	@echo "✅ w2a check passed"
 
 test-v:
 	$(GO) test -v ./...
