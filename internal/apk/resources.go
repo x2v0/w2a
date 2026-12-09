@@ -132,3 +132,12 @@ func (a *APK) NormalizeLocale() (int, error) {
 	}
 	return n, nil
 }
+
+// ListStringResources returns name -> value for all string resources.
+func (a *APK) ListStringResources() (map[string]string, error) {
+	table, err := a.LoadResources()
+	if err != nil {
+		return nil, err
+	}
+	return table.ListStringResources(), nil
+}

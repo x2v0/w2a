@@ -257,3 +257,51 @@ func (t *Table) SetEntryString(pkgID uint32, typeID uint8, entryIdx uint32, newS
 	}
 	return false
 }
+
+// ListStringResources returns name -> value for all string resources in the
+// default config. Skips complex (bag) entries.
+func (t *Table) ListStringResources() map[string]string {
+	out := map[string]string{}
+	if t.GlobalPool == nil {
+		return out
+	}
+	for _, pkg := range t.Packages {
+		if pkg.KeyStrings == nil {
+			continue
+		}
+		for _, list := range pkg.Types {
+			// Prefer default config
+			var tt *TableType
+			for _, candidate := range list {
+				if candidate.Config == nil || candidate.Config.IsDefault() {
+					tt = candidate
+					break
+				}
+			}
+			if tt == nil {
+				continue
+			}
+			for entryIdx := uint32(0); entryIdx < tt.EntryCount; entryIdx++ {
+				if int(entryIdx) >= len(tt.Offsets) {
+					break
+				}
+				off := tt.Offsets[entryIdx]
+				if off == 0xFFFFFFFF {
+					continue
+				}
+				ent, err := ParseEntry(tt.Raw, int(tt.EntriesStart), off)
+				if err != nil || ent == nil || ent.Value == nil {
+					continue
+				}
+				name := pkg.KeyStrings.At(entryIdx)
+				if name == "" {
+					continue
+				}
+				if ent.Value.DataType == TypeString {
+					out[name] = t.ResolveString(ent.Value.Data)
+				}
+			}
+		}
+	}
+	return out
+}

@@ -27,6 +27,7 @@ Usage:
   wta diff     <a.apk> <b.apk> [--json]  Compare two APKs
   wta dump-manifest <apk>                Print decoded AndroidManifest.xml
   wta baseline <save|compare|list> ...   Snapshot / diff against baseline
+  wta strings  <apk> [--json]            Print decoded strings.xml
   wta types                              List supported app types
   wta test     <dir> [--json] [--filter <s>] [--list]  Build/list *.yaml
   wta init     -type web -name "..."     Generate starter wta.yaml
@@ -73,6 +74,8 @@ func main() {
 		cmdDumpManifest(os.Args[2:])
 	case "baseline":
 		cmdBaseline(os.Args[2:])
+	case "strings":
+		cmdStrings(os.Args[2:])
 	case "types":
 		cmdTypes(os.Args[2:])
 	case "test":
