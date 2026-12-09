@@ -221,9 +221,12 @@ func fileSHA256(path string) (string, error) {
 func cmdValidate(args []string) {
 	args, jsonOn := extractJSONFlag(args)
 
+	args, explainOn := extractBoolFlag(args, "explain")
+
 	fs := flag.NewFlagSet("validate", flag.ExitOnError)
 	cfgPath := fs.String("c", "wta.yaml", "config file")
 	asJSON := fs.Bool("json", jsonOn, "machine-readable JSON output")
+	explain := fs.Bool("explain", explainOn, "show hints for failed checks")
 	fs.Parse(args)
 
 	cfg, err := config.Load(*cfgPath)
@@ -239,10 +242,15 @@ func cmdValidate(args []string) {
 		OK    bool   `json:"ok"`
 		Value string `json:"value,omitempty"`
 		Error string `json:"error,omitempty"`
+		Hint  string `json:"hint,omitempty"`
 	}
 	var checks []check
-	add := func(name string, ok bool, value, errMsg string) {
-		checks = append(checks, check{Name: name, OK: ok, Value: value, Error: errMsg})
+	add := func(name string, ok bool, value, errMsg string, hint ...string) {
+		h := ""
+		if len(hint) > 0 {
+			h = hint[0]
+		}
+		checks = append(checks, check{Name: name, OK: ok, Value: value, Error: errMsg, Hint: h})
 	}
 
 	// type
@@ -255,7 +263,7 @@ func cmdValidate(args []string) {
 	if cfg.Type == "" {
 		add("type", false, "", "empty")
 	} else if !knownTypes[cfg.Type] {
-		add("type", false, cfg.Type, "unknown type")
+		add("type", false, cfg.Type, "unknown type", "use one of: web, html, frontend, go, gallery, image, video, multiweb, custom, nodejs")
 	} else {
 		add("type", true, cfg.Type, "")
 	}
@@ -265,21 +273,21 @@ func cmdValidate(args []string) {
 	if cfg.App.Package == "" {
 		add("package", false, "", "empty")
 	} else if !pkgRe.MatchString(cfg.App.Package) {
-		add("package", false, cfg.App.Package, "invalid format")
+		add("package", false, cfg.App.Package, "invalid format", "must be reverse-DNS: com.example.app")
 	} else {
 		add("package", true, cfg.App.Package, "")
 	}
 
 	// versionCode
 	if cfg.App.VersionCode == 0 {
-		add("versionCode", false, "0", "should be > 0")
+		add("versionCode", false, "0", "should be > 0", "set app.versionCode: 1 (positive int)")
 	} else {
 		add("versionCode", true, fmt.Sprintf("%d", cfg.App.VersionCode), "")
 	}
 
 	// versionName
 	if cfg.App.VersionName == "" {
-		add("versionName", false, "", "empty")
+		add("versionName", false, "", "empty", "set app.versionName: \"1.0.0\"")
 	} else {
 		add("versionName", true, cfg.App.VersionName, "")
 	}
@@ -297,7 +305,7 @@ func cmdValidate(args []string) {
 		}
 		tmplPath = cfg.Resolve(tmplPath)
 		if _, err := os.Stat(tmplPath); err != nil {
-			add("template", false, tmplPath, "not found")
+			add("template", false, tmplPath, "not found", "set template.apk: path/to/shell.apk, or WTA_TEMPLATE env, or use -type custom (no template)")
 		} else {
 			add("template", true, tmplPath, "")
 		}
@@ -403,6 +411,9 @@ func cmdValidate(args []string) {
 			fmt.Printf("%s %-16s %s\n", mark, c.Name+":", c.Value)
 		} else {
 			fmt.Printf("%s %-16s %s\n", mark, c.Name+":", c.Error)
+			if *explain && c.Hint != "" {
+				fmt.Printf("    hint: %s\n", c.Hint)
+			}
 		}
 	}
 	fmt.Println()
@@ -490,6 +501,25 @@ func extractJSONFlag(args []string) ([]string, bool) {
 	found := false
 	for _, a := range args {
 		if a == "--json" || a == "-json" || a == "--json=true" {
+			found = true
+			continue
+		}
+		out = append(out, a)
+	}
+	return out, found
+}
+
+// extractBoolFlag removes "--name" / "-name" / "--name=true" from args.
+// Needed because flag.Parse stops at first positional.
+func extractBoolFlag(args []string, name string) ([]string, bool) {
+	var out []string
+	found := false
+	long := "--" + name
+	short := "-" + name
+	longTrue := long + "=true"
+	shortTrue := short + "=true"
+	for _, a := range args {
+		if a == long || a == short || a == longTrue || a == shortTrue {
 			found = true
 			continue
 		}
