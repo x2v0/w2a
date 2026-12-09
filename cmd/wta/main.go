@@ -25,7 +25,6 @@ Usage:
   wta validate -c wta.yaml               Validate config only
   wta inspect  <apk> [-v] [--json] [--diff <apk2>]   Inspect APK / diff two
   wta diff     <a.apk> <b.apk> [--json]  Compare two APKs
-  wta strings  <apk> [--json]            Print decoded strings.xml
   wta dump-manifest <apk>                Print decoded AndroidManifest.xml
   wta baseline <save|compare|list> ...   Snapshot / diff against baseline
   wta strings  <apk> [--json]            Print decoded strings.xml
