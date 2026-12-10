@@ -5,7 +5,7 @@
 
 GO      ?= go
 BIN_DIR ?= bin
-CMDS    := $(notdir $(wildcard cmd/*))
+CMDS    := wta wta-signapk
 
 .PHONY: all build test check test-v fmt vet clean
 

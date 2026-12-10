@@ -30,6 +30,9 @@ Usage:
   wta strings  <apk> [--json]            Print decoded strings.xml
   wta types                              List supported app types
   wta test     <dir> [--json] [--filter <s>] [--list]  Build/list *.yaml
+  wta submissions [--check] [--offline]      Regenerate modules/submissions.json
+  wta modules                              Validate modules/ catalog
+  wta musl     [--ndk <path>] [--abis a,b]  Build musl libs via NDK
   wta init     -type <name> -name "..."  Generate starter wta.yaml (--list to see types)
   wta version                            Print version
   wta doctor                             Check environment (SDK, tools)
@@ -80,6 +83,12 @@ func main() {
 		cmdTypes(os.Args[2:])
 	case "test":
 		cmdTest(os.Args[2:])
+	case "submissions":
+		cmdSubmissions(os.Args[2:])
+	case "modules":
+		cmdModules(os.Args[2:])
+	case "musl":
+		cmdMusl(os.Args[2:])
 	case "doctor":
 		cmdDoctor(os.Args[2:])
 	case "sign":

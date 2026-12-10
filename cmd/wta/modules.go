@@ -1,5 +1,3 @@
-// Command wta-validatemodules validates modules/ catalog (Go port of
-// .github/scripts/ci/validate_modules.py).
 package main
 
 import (
@@ -10,9 +8,10 @@ import (
 	"github.com/x2v0/w2a/go/internal/modules"
 )
 
-func main() {
-	repo := flag.String("repo", ".", "repository root")
-	flag.Parse()
+func cmdModules(args []string) {
+	fs := flag.NewFlagSet("modules", flag.ExitOnError)
+	repo := fs.String("repo", ".", "repository root")
+	fs.Parse(args)
 
 	abs, err := filepath.Abs(*repo)
 	if err != nil {
