@@ -65,7 +65,6 @@ func mkCertKey(t *testing.T) (*x509.Certificate, *rsa.PrivateKey) {
 
 // TestSignV4_Hipp — v3 APK + SignV4 → apksigner verify --verbose (with .idsig) → v4 scheme true.
 func TestSignV4_Hipp(t *testing.T) {
-	t.Skip("TODO: apkDigest must come from v3 block (computeV2Digest on final APK includes block)")
 	if _, err := exec.LookPath("apksigner"); err != nil {
 		t.Skip("apksigner not found")
 	}
@@ -85,7 +84,7 @@ func TestSignV4_Hipp(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	digest, err := apksig.ComputeV2Digest(apk)
+	digest, err := apksig.ExtractV3ApkDigest(apk)
 	if err != nil {
 		t.Fatalf("ComputeV2Digest: %v", err)
 	}
