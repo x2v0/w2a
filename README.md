@@ -1,95 +1,117 @@
-# w2a (Web-to-App)
+# w2a — Android APK builder (100% on phone)
 
-Легковесный инструмент для упаковки статических HTML/JS-сайтов в нативные Android APK.
+**Go CLI** для сборки APK из `wta.yaml` на телефоне (Termux). **Без** Gradle, **без** Android Studio, **без** JDK для подписи (v2 — pure Go). **Сборка** — **~20 сек**, **APK** — **29–77 КБ**.
 
-**Философия:** никаких React, Gradle, Capacitor. Только голый WebView, Go-сборщик и патчинг манифестов. Сборка — **6 секунд**. Размер APK — **37–77 КБ**.
+## Что это
 
-## 🧅 Архитектура
+`w2a` — **инструмент** + **шаблоны** + **библиотека** для упаковки HTML/JS в Android APK. **Один** бинарник `wta` + **`wta-signapk`** (pure Go v2). **`make check`** — одна команда (build + test).
 
+## Быстрый старт
+
+```bash
+# 1. Go (если нет)
+pkg install golang
+
+# 2. Клон + сборка
+git clone https://github.com/x2v0/w2a.git
+cd w2a
+make build          # bin/wta + bin/wta-signapk
+make check          # build + go test ./... (одна команда)
+
+# 3. Собрать APK из wta.yaml
+./bin/wta build -c wta.yaml
+
+# 4. Подписать (внешний apksigner)
+./bin/wta sign build/app.apk --v2
+
+# 5. Подписать (pure Go, без apksigner/JDK)
+./bin/wta-signapk -in build/app.apk -out build/app-signed.apk -keystore release.pem -v2
 ```
+
+## Команды `wta`
+
+```bash
+wta build -c wta.yaml                    # Собрать APK
+wta sign <apk> [--v2]                    # Подписать (apksigner CLI)
+wta inspect <apk> [--json] [--diff <apk2>]  # manifest/abis/signing/alignment/elf/dex
+wta diff <a.apk> <b.apk> [--ignore p1,p2]  # Сравнить (exit 1 на diff)
+wta dump-manifest <apk>                  # AXML → XML
+wta baseline save|compare|list ...        # Snapshot + регрессия
+wta strings <apk>                        # resources.arsc strings
+wta validate -c wta.yaml [--explain]     # Проверить конфиг
+wta init -type <name> [-list] [-template <name>]  # Шаблон wta.yaml
+wta test <dir> [--json] [--filter <s>]   # Сборка/список *.yaml
+wta submissions [--check] [--offline]    # modules/submissions.json
+wta modules                              # modules/ catalog
+wta musl [--ndk <path>]                  # musl libs (NDK)
+wta doctor                              # SDK/tools check
+wta verify <apk>                        # Verify signature
+wta version                             # Версия
+```
+
+## Подпись
+
+**`wta sign`** — **внешний** `apksigner` (CLI, JDK). **`wta-signapk`** — **pure Go** (`internal/apksig/`), **без** JDK.
+
+**v1** (JAR) — **работает**. **v2** (APK Signature Scheme) — **работает** (**1:1** AOSP `V2SchemeSigner`/`V2SchemeVerifier`, `TestV2Sign` PASS, `apksigner verify --verbose` → `Verified using v2 scheme: true`). **v3/v3.1/v4** — **⏳**.
+
+```bash
+# Pure Go (без apksigner/JDK)
+cd ~/w2a && ./bin/wta-signapk -in build/app.apk -out build/app-signed.apk -keystore release.pem -v2
+```
+
+## Архитектура
+
+```text
 w2a/
-├── bin/wta                    # Go CLI — сборщик
-├── shells/go-webview/         # Нативная оболочка
-│   └── shell_webview.apk      # 33 КБ, ноль разрешений
-├── templates/                 # Примеры (x2v0-lab, x2v0-resume)
-└── Makefile
+├── bin/
+│   ├── wta              # Go CLI (build, inspect, diff, sign, ...)
+│   └── wta-signapk      # pure Go v1+v2 signing (без apksigner/JDK)
+├── cmd/
+│   ├── wta/             # CLI (main.go + 20+ файлов)
+│   └── wta-signapk/     # pure Go signing
+├── internal/
+│   ├── apksig/          # v1 + v2 (pure Go, 1:1 AOSP)
+│   ├── apk/             # inspect (manifest/abis/signing/alignment/elf/dex)
+│   ├── signing/         # apksigner CLI wrapper
+│   ├── build/           # build (patches APK)
+│   ├── modules/         # submissions.json + catalog validate
+│   ├── musl/            # musl libs (NDK)
+│   └── config/          # wta.yaml parser
+├── shells/
+│   └── go-webview/
+│       └── shell_webview.apk  # 29 КБ, 0 разрешений
+├── examples/            # wta.yaml (01-web, 02-html, ..., 15-wiki)
+├── Makefile             # build, check, test, demo, wiki
+└── CHANGELOG.md
 ```
 
-## 🚀 Быстрый старт
+## Сборка (Makefile)
 
 ```bash
-# 1. Установить Go и apktool
-pkg install golang apktool
-
-# 2. Собрать ядро
-cd ~/w2a && go build -o bin/wta ./cmd/wta
-
-# 3. Собрать шаблон
-cd ~/w2a/templates/x2v0-lab && make build
-# → build/x2v0-lab.apk (~54 КБ)
+make build              # bin/wta + bin/wta-signapk
+make check              # build + go test ./...  (#41)
+make test               # go test ./...
+make test-v             # go test -v ./...
+make fmt                # go fmt ./...
+make vet                # go vet ./...
+make clean              # rm -rf bin/
 ```
 
-## 📦 Что внутри
+## Безопасность
 
-| Компонент | Размер | Роль |
-|---|---|---|
-| `bin/wta` | 12 МБ | Go CLI: распаковка APK, патч манифеста, влив HTML, подпись |
-| `shell_webview.apk` | 33 КБ | Оболочка: ноль разрешений, Java-мост `AndroidPrint` |
-| `assets/html/` | зависит | Только `index.html` + нужные ресурсы (мусор вырезан) |
+- **Ноль разрешений** по умолчанию (даже `INTERNET`).
+- Права — **явно** в `wta.yaml`: `permissions: add:`.
+- **`MANAGE_EXTERNAL_STORAGE`** — **вырезан**.
+- **v2-подпись** — **pure Go** (`internal/apksig/`), **1:1** AOSP.
+- **`apksigner verify --verbose`** — **PASS** (`TestV2Sign`).
 
-## 🛠 Команды `wta`
+## Документация
 
-```bash
-wta build -c wta.yaml               # Собрать APK
-wta inspect file.apk --permissions  # Показать разрешения
-wta inspect file.apk --json         # manifest/abis/signing/alignment/elf/dex/...
-wta diff a.apk b.apk                # Сравнить два APK
-wta dump-manifest file.apk          # Декодировать AndroidManifest.xml
-wta baseline save file.apk -out b.json
-wta baseline compare file.apk b.json  # exit 1 при регрессии
-wta validate -c wta.yaml            # Проверить конфиг
-```
+- **[`AGENTS.md`](AGENTS.md)** — специфика `w2a` (среда, команды, триггеры, приоритеты, `Signature v2`).
+- **[`CHANGELOG.md`](CHANGELOG.md)** — история версий.
+- **`wta build -c examples/01-web.yaml`** — примеры в `examples/`.
 
-## 🔐 Безопасность
+## Лицензия
 
-- **Ноль разрешений по умолчанию** (даже `INTERNET`).
-- Права добавляются явно в `wta.yaml` через `permissions: add:`.
-- `MANAGE_EXTERNAL_STORAGE` вырезан из Java-кода навсегда.
-- Работает в песочнице Android — не читает пользовательские файлы.
-
-## 🖨 Печать в PDF
-
-Внутри `shell_webview` есть Java-мост `AndroidPrint`. В HTML достаточно:
-
-```javascript
-(function() {
-    var op = window.print;
-    window.print = function() {
-        if (window.AndroidPrint && window.AndroidPrint.print) {
-            window.AndroidPrint.print();
-        } else { op(); }
-    };
-})();
-```
-
-Тогда `window.print()` открывает системный диалог Android с выбором «Сохранить как PDF».
-
-## 🎯 Где используется
-
-- **[Resume Factory](https://github.com/x2v0/resume-factory)** — 17 шаблонов резюме (37–77 КБ).
-- **[x2v0-lab](templates/x2v0-lab)** — лаборатория 8 методов загрузки данных.
-- **[x2v0-resume](templates/x2v0-resume)** — «святая корова», личное резюме (73 КБ).
-
-## 📋 История версий
-
-| Тег | Что |
-|---|---|
-| `v2.0-split-projects` | Разделение на x2v0-lab и x2v0-resume |
-| `v2.5-zero-perms` | Ноль разрешений, документация |
-| `v2.8-strip-shell` | Удалена 74-КБ дефолтная иконка (101→33 КБ) |
-| `v2.9-slim-assets` | Вырезаны дубликаты иконок и мусор из APK |
-| `v3.0-slim-lab` | x2v0-lab починен, все APK 37–77 КБ |
-
-## 🛡 Лицензия
-
-MIT. Используйте, форкайте, модифицируйте.
+MIT.
