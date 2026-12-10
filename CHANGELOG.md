@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-10 — apksig: v2 signing (pure Go, 1:1 AOSP)
+
+- `internal/apksig/v2_digest.go`: `computeV2Digest` — leaf+root (1:1 `computeOneMbChunkContentDigests`).
+- `internal/apksig/v2_sign.go`: `signedData` (4 LP), `signer` (3 LP), `0x0103`, sign over raw `sd`.
+- `internal/apksig/v2_test.go`: `apksigner verify --verbose --min-sdk-version 28` → `Verified using v2 scheme: true`.
+- `wta-signapk --v2` — работает (pure Go, без `apksigner`/JDK).
+
+
 ## [Unreleased] — wta diff/init/validate/builtin (session 2026-12-09)
 
 ### Added
