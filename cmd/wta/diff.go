@@ -21,8 +21,10 @@ func cmdDiff(args []string) {
 	args, ignoreVal, _ := prescanFlag(args, "ignore")
 	fs := flag.NewFlagSet("diff", flag.ExitOnError)
 	asJSON := fs.Bool("json", jsonOn, "machine-readable JSON output")
+	securityOn := fs.Bool("security", false, "only security.* fields; exit 1 on regression")
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: wta diff <a.apk> <b.apk> [--json] [--ignore path1,path2]\n\n")
+		fmt.Fprintf(os.Stderr, "  --security   only security.* fields (Hipp gate: exit 1 on regression)\n")
 		fmt.Fprintf(os.Stderr, "Compares two APKs field-by-field (via inspect --json).\n")
 		fmt.Fprintf(os.Stderr, "Default ignore: file,buildTime (noise, not structural).\n")
 		fs.PrintDefaults()
@@ -44,6 +46,11 @@ func cmdDiff(args []string) {
 	}
 
 	diffs := filterDiffs(diffMaps(la, ra, ""), ignoreVal)
+	isRegression := false
+	if *securityOn {
+		diffs = filterSecurity(diffs)
+		isRegression = anySecurityRegression(diffs)
+	}
 
 	if *asJSON {
 		out := map[string]interface{}{
@@ -54,7 +61,7 @@ func cmdDiff(args []string) {
 		enc := json.NewEncoder(os.Stdout)
 		enc.SetIndent("", "  ")
 		enc.Encode(out)
-		if len(diffs) > 0 {
+		if exitOnDiff(*securityOn, isRegression, len(diffs)) {
 			os.Exit(1)
 		}
 		return
@@ -69,7 +76,9 @@ func cmdDiff(args []string) {
 		fmt.Printf("  %-40s  %v -> %v\n", d.Path, fmtVal(d.Left), fmtVal(d.Right))
 	}
 	fmt.Printf("\n%d field(s) differ\n", len(diffs))
-	os.Exit(1)
+	if exitOnDiff(*securityOn, isRegression, len(diffs)) {
+		os.Exit(1)
+	}
 }
 
 func fmtVal(v interface{}) string {
@@ -135,4 +144,14 @@ func diffMaps(a, b map[string]interface{}, prefix string) []fieldDiff {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out
+}
+
+
+// exitOnDiff decides the process exit code: with --security, only a
+// regression triggers exit 1; without --security, any diff does.
+func exitOnDiff(securityOn, isRegression bool, n int) bool {
+	if securityOn {
+		return isRegression
+	}
+	return n > 0
 }
