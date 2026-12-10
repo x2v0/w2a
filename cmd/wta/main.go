@@ -23,6 +23,7 @@ Usage:
   wta build    -c wta.yaml [--template builtin:minimal]  Build APK (builtin:minimal|webview)
   wta sign <apk>                         Sign APK (apksigner wrapper)
   wta optimize <apk> [--zipalign] [--16k] [--check] [-o out.apk]  Pure-Go zipalign
+  wta convert <apk> --aab [-o out.aab] [--unsafe]  APK -> AAB (MVP, not for Play)
   wta validate -c wta.yaml               Validate config only
   wta inspect  <apk> [-v] [--json] [--diff <apk2>]   Inspect APK / diff two
   wta diff     <a.apk> <b.apk> [--json] [--ignore p1,p2]  Compare two APKs
@@ -97,6 +98,8 @@ func main() {
 		cmdSign(os.Args[2:])
 	case "optimize":
 		cmdOptimize(os.Args[2:])
+	case "convert":
+		cmdConvert(os.Args[2:])
 	case "verify":
 		cmdVerify(os.Args[2:])
 	case "version", "-v", "--version":
