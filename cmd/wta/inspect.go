@@ -24,6 +24,7 @@ func cmdInspect(args []string) {
 	showLibs := fs.Bool("libs", false, "list lib/ entries per ABI")
 	showPerms := fs.Bool("permissions", false, "list declared permissions")
 	showSig := fs.Bool("signature", false, "show APK signature (apksigner)")
+	showSecurity := fs.Bool("security", false, "show security findings (debuggable, cleartext, exported, allowBackup)")
 	args, diffVal, _ := prescanFlag(args, "diff")
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: wta inspect [flags] <apk>\n\n")
@@ -64,7 +65,7 @@ func cmdInspect(args []string) {
 		return
 	}
 
-	if err := runInspect(path, *verbose, *asJSON, *showTree, *showSize, *showAssets, *showLibs, *showPerms, *showSig); err != nil {
+	if err := runInspect(path, *verbose, *asJSON, *showTree, *showSize, *showAssets, *showLibs, *showPerms, *showSig, *showSecurity); err != nil {
 		die(err)
 	}
 }
@@ -107,11 +108,11 @@ func runInspectDiff(leftPath, rightPath string, asJSON bool) (bool, error) {
 }
 
 // runInspect is the CLI entry point (writes to os.Stdout).
-func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig bool) error {
-	return runInspectTo(os.Stdout, path, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig)
+func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity bool) error {
+	return runInspectTo(os.Stdout, path, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity)
 }
 
-func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig bool) error {
+func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity bool) error {
 	a, err := apk.LoadAPK(path)
 	if err != nil {
 		return err
@@ -141,7 +142,7 @@ func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize,
 		return nil
 	}
 
-	if showAssets || showLibs || showPerms || showSig {
+	if showAssets || showLibs || showPerms || showSig || showSecurity {
 		first := true
 		sep := func() {
 			if !first {
@@ -164,6 +165,10 @@ func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize,
 		if showSig {
 			sep()
 			printSignature(path)
+		}
+		if showSecurity {
+			sep()
+			printSecurity(a)
 		}
 		return nil
 	}
@@ -251,6 +256,7 @@ func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize,
 			"manifest":    manifest,
 			"abis":        abis,
 			"signing":     signing,
+			"security":    a.InspectSecurity(),
 			"alignment":   alignment,
 			"elf":         elfInfo,
 			"dex":         dexInfo,
@@ -346,4 +352,37 @@ func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize,
 		}
 	}
 	return nil
+}
+
+
+// printSecurity prints the security summary as plain text.
+func printSecurity(a *apk.APK) {
+	info := a.InspectSecurity()
+	fmt.Printf("--- security ---\n")
+	fmt.Printf("  debuggable:            %v\n", info.Debuggable)
+	fmt.Printf("  usesCleartextTraffic:  %v\n", info.UsesCleartextTraffic)
+	fmt.Printf("  allowBackup:           %v\n", info.AllowBackup)
+	if info.BackupAgent != "" {
+		fmt.Printf("  backupAgent:           %s\n", info.BackupAgent)
+	}
+	if info.FullBackupContent != "" {
+		fmt.Printf("  fullBackupContent:     %s\n", info.FullBackupContent)
+	}
+	if info.NetworkSecurityConfig != "" {
+		fmt.Printf("  networkSecurityConfig: %s\n", info.NetworkSecurityConfig)
+	}
+	if len(info.ExportedComponents) > 0 {
+		fmt.Printf("  exportedComponents:    %d\n", len(info.ExportedComponents))
+		for _, c := range info.ExportedComponents {
+			fmt.Printf("    %s: %s\n", c.Kind, c.Name)
+		}
+	}
+	if len(info.Findings) > 0 {
+		fmt.Printf("  findings:\n")
+		for _, f := range info.Findings {
+			fmt.Printf("    - %s\n", f)
+		}
+	} else {
+		fmt.Printf("  findings: (none)\n")
+	}
 }

@@ -89,7 +89,7 @@ func fmtVal(v interface{}) string {
 
 func execInspect(path string) (map[string]interface{}, error) {
 	var buf bytes.Buffer
-	if err := runInspectTo(&buf, path, false, true, false, false, false, false, false, false); err != nil {
+	if err := runInspectTo(&buf, path, false, true, false, false, false, false, false, false, false); err != nil {
 		return nil, err
 	}
 	var m map[string]interface{}
