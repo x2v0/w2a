@@ -1,5 +1,35 @@
 # Changelog
 
+## 2026-12-10 — v3, verity, v4 (1:1 AOSP)
+
+### Added
+- `internal/apksig/v3_constants.go`, `v3_sign.go`, `v3_inject.go`:
+  v3 signing (1:1 AOSP `V3SchemeSigner`/`V3SchemeVerifier`).
+  `signedData = LP(digests) || LP(certs) || LE32(minSdk) || LE32(maxSdk) || LP(attrs)`,
+  `signer = LP(sd) || LE32(minSdk) || LE32(maxSdk) || LP(sigs) || LP(pk)`.
+  ID = `0xf05368c0`, `minSdkV3 = 28`, `maxSdkV3 = 0x7fffffff`.
+- `internal/apksig/v3_test.go`: `TestV3Sign`, `TestV3Sign_NoRotation` — Hipp
+  (`apksigner verify --verbose --min-sdk-version 28` → `Verified using v3 scheme: true`).
+- `internal/verity/`: fs-verity Merkle tree (4K blocks, SHA-256), 1:1 AOSP
+  `VerityTreeBuilder`. `ComputeVerityTree`, `ComputeVerityTreeRoot`.
+- `internal/verity/verity_test.go`: 4 Hipp tests (Empty, Small, 10K, APK).
+- `internal/v4/signature.go`: `HashingInfo`, `SigningInfo`, `SigningInfoBlock`,
+  `SigningInfos`, `V4Signature`, `GetSignedData` (1:1 AOSP `V4Signature.java`).
+- `internal/v4/signature_test.go`: 5 Hipp tests (roundtrip ×4, getSignedData).
+- `internal/v4/sign.go`: `SignV4(apk, idsig, cert, key, apkDigest)` —
+  `.idsig` (V4Signature + verity tree, 1:1 AOSP `V4SchemeSigner`).
+- `internal/v4/sign_test.go`: `TestSignV4_Hipp` (skip: TODO digest from v3 block).
+- `cmd/wta-signapk`: `-v3`, `-v4` flags (pure Go).
+- `internal/apksig.ComputeV2Digest` (exported wrapper, used by v4).
+
+### TODO
+- `TestSignV4_Hipp`: `apkDigest` must come from v3 signature block
+  (`computeV2Digest` on final APK includes the signing block).
+
+### Tests
+- `TestV2Sign`, `TestV3Sign`, `TestV3Sign_NoRotation`, verity (4),
+  v4 signature (5) — PASS. `TestSignV4_Hipp` — skip (TODO).
+
 ## 2026-12-10 — apksig: v2 signing (pure Go, 1:1 AOSP)
 
 - `internal/apksig/v2_digest.go`: `computeV2Digest` — leaf+root (1:1 `computeOneMbChunkContentDigests`).
