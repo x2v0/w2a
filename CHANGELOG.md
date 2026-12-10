@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026-12-10 — diff --security (Hipp gate)
+
+### Added
+- `cmd/wta/diff_security.go`: `securityRegression` (debuggable, cleartext,
+  allowBackup, lowTargetSdk, lowMinSdk: `false->true` is a regression;
+  exportedComponents: a new component is a regression), `filterSecurity`,
+  `anySecurityRegression`, `isSecurityPath`. Improvements (`true->false`,
+  removed component) are NOT regressions.
+- `cmd/wta/diff.go`: `--security` flag. With it, only `security.*` diffs
+  are shown, and `exit 1` fires only on a regression (Hipp-style gate).
+  Without `--security`, behaviour is unchanged (exit 1 on any diff).
+- `cmd/wta/diff_security_test.go`: Hipp tests — bool regression matrix,
+  `anySecurityRegression`, `filterSecurity`, `exportedComponents`
+  (new = regression, removed = improvement).
+
+### Behaviour
+- `wta diff a.apk b.apk --security` — security regression gate for CI:
+  - `debuggable: false -> true`         → exit 1
+  - `usesCleartextTraffic: false -> true` → exit 1
+  - `allowBackup: false -> true`         → exit 1
+  - `lowTargetSdk: false -> true`       → exit 1
+  - `lowMinSdk: false -> true`          → exit 1
+  - new `exportedComponents` entry       → exit 1
+  - reverse direction (`true -> false`, removed component) → exit 0
+
 ## 2026-12-10 — inspect --security
 
 ### Added
