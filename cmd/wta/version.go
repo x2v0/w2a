@@ -14,7 +14,7 @@ import (
 //	                   -X main.Commit=$(git rev-parse --short HEAD) \
 //	                   -X main.Built=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 var (
-	Version = "4.2.0"
+	Version = "4.5.0"
 	Commit  = ""
 	Built   = ""
 )
