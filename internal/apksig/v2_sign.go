@@ -24,7 +24,9 @@ func lengthPrefixed(data []byte) []byte {
 //
 //	LP(digests) || LP(certificates) || LP(additional_attributes)
 func buildSignedData(apkDigest []byte, certDER []byte) []byte {
-	// digest record: uint32LE(sigAlg) || LP(digest)
+	// digest record: uint32LE(sigAlg) || LP(digest).
+	// sigAlg 0x0103 = RSA_PKCS1_V1_5_WITH_SHA256; digest is plain
+	// SHA-256 over the APK without the signing block.
 	digestRecord := make([]byte, 4+4+len(apkDigest))
 	digestRecord[0] = 0x03
 	digestRecord[1] = 0x01
@@ -37,22 +39,25 @@ func buildSignedData(apkDigest []byte, certDER []byte) []byte {
 	digestRecord[7] = byte(len(apkDigest) >> 24)
 	copy(digestRecord[8:], apkDigest)
 
-	// digests: LP(LP(digestRecord)) — outer LP for sequence, inner LP for the item.
+	// digests: LP(LP(digestRecord)) — outer LP for the sequence,
+	// inner LP for the record.
 	digestsContent := lengthPrefixed(lengthPrefixed(digestRecord))
 
-	// certificates: LP(LP(certDER)) — outer LP for the list, inner LP for each cert.
+	// certificates: LP(LP(certDER)) — outer LP for the sequence,
+	// inner LP for each cert.
 	certsContent := lengthPrefixed(lengthPrefixed(certDER))
 
 	// additional attributes: empty list -> LP(empty) = 4 zero bytes.
 	attrsContent := lengthPrefixed([]byte{})
 
-	// Signed data layout:
-	//   LP(digests) || LP(certs) || LP(attrs)
-	// where digestsContent is ALREADY LP(record) — no extra wrap.
+	// Signed data layout (apksigner 0.9 uses FOUR length-prefixed
+	// elements: digests, certificates, additional_attributes, and a
+	// trailing empty element — Android 15+ extension).
 	var sd []byte
 	sd = append(sd, digestsContent...)
 	sd = append(sd, certsContent...)
 	sd = append(sd, attrsContent...)
+	sd = append(sd, lengthPrefixed([]byte{})...)  // 4th element: LP(empty)
 	return sd
 }
 
@@ -62,19 +67,17 @@ func buildSignedData(apkDigest []byte, certDER []byte) []byte {
 func buildSigner(apkDigest []byte, cert *x509.Certificate, key *rsa.PrivateKey) ([]byte, error) {
 	sd := buildSignedData(apkDigest, cert.Raw)
 
-	// Compute signature over: 0x5a || uint32LE(len(sd)) || sd
+	// Compute signature over raw signed_data (no 0x5a prefix — that
+	// prefix is only for the chunked content digest, not for signing).
 	h := sha256.New()
-	h.Write([]byte{0x5a})
-	var lb [4]byte
-	binary.LittleEndian.PutUint32(lb[:], uint32(len(sd)))
-	h.Write(lb[:])
 	h.Write(sd)
 	signature, err := rsa.SignPKCS1v15(nil, key, crypto.SHA256, h.Sum(nil))
 	if err != nil {
 		return nil, fmt.Errorf("v2: sign: %w", err)
 	}
 
-	// signature record: uint32LE(sigAlg) || LP(signature)
+	// signature record: uint32LE(sigAlg) || LP(signature).
+	// Must match digestRecord.sigAlg (0x0103).
 	sigRecord := make([]byte, 4+4+len(signature))
 	sigRecord[0] = 0x03
 	sigRecord[1] = 0x01
@@ -86,7 +89,7 @@ func buildSigner(apkDigest []byte, cert *x509.Certificate, key *rsa.PrivateKey) 
 	sigRecord[7] = byte(len(signature) >> 24)
 	copy(sigRecord[8:], signature)
 
-	// signatures list content: LP(sigRecord)
+	// signatures: LP(sigRecord) — one length-prefixed signature record.
 	signaturesContent := lengthPrefixed(sigRecord)
 
 	// public key: raw SubjectPublicKeyInfo DER
@@ -107,7 +110,6 @@ func buildV2SignedData(apkDigest []byte, cert *x509.Certificate, key *rsa.Privat
 	if err != nil {
 		return nil, err
 	}
-	// Two levels of LP: one for the "signers sequence" wrapper, one for
-	// the individual signer record.
+	// value = LP(signers), signers = LP(signer) (sequence of one).
 	return lengthPrefixed(lengthPrefixed(signer)), nil
 }

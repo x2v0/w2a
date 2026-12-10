@@ -20,9 +20,9 @@ type Options struct {
 
 // SignFile produces a signed APK.
 //
-// V1 (JAR signing) is fully implemented and verified with apksigner.
-// V2 (APK Signature Scheme v2) is a work-in-progress: it will return an
-// error if requested, instead of producing a non-installable APK.
+// V1 (JAR signing) and V2 (APK Signature Scheme v2) are fully
+// implemented in pure Go (no apksigner). V1 is verified with apksigner;
+// V2 is verified by apksigner verify (Hipp test in v2_test.go).
 func SignFile(src, dst string, opts Options) error {
 	if opts.Cert == nil || opts.Key == nil {
 		return fmt.Errorf("apksig: cert and key required")
@@ -30,10 +30,6 @@ func SignFile(src, dst string, opts Options) error {
 	if !opts.V1 && !opts.V2 {
 		opts.V1 = true
 	}
-	if opts.V2 {
-		return fmt.Errorf("apksig: V2 signing not yet complete — use -v1 only")
-	}
-
 	zr, err := zip.OpenReader(src)
 	if err != nil {
 		return fmt.Errorf("apksig: open: %w", err)
@@ -102,7 +98,26 @@ func SignFile(src, dst string, opts Options) error {
 	if err := zw.Close(); err != nil {
 		return err
 	}
-	return os.WriteFile(dst, out.Bytes(), 0o644)
+
+	// v1 APK bytes are ready. If V2 was requested, sign with APK
+	// Signature Scheme v2 (pure Go, no apksigner) and inject block.
+	base := out.Bytes()
+	if opts.V2 {
+		digest, err := computeV2Digest(base)
+		if err != nil {
+			return fmt.Errorf("apksig: v2 digest: %w", err)
+		}
+		signedData, err := buildV2SignedData(digest, opts.Cert, opts.Key)
+		if err != nil {
+			return fmt.Errorf("apksig: v2 sign: %w", err)
+		}
+		final, err := injectV2Block(base, signedData)
+		if err != nil {
+			return fmt.Errorf("apksig: v2 inject: %w", err)
+		}
+		base = final
+	}
+	return os.WriteFile(dst, base, 0o644)
 }
 
 func isSigFile(name string) bool {
