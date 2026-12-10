@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-10 — inspect --security
+
+### Added
+- `internal/apk/security.go`: `SecurityInfo` + `InspectSecurity`. Reads
+  `<application>` attrs (debuggable, usesCleartextTraffic, allowBackup
+  with Android default `true`, backupAgent, fullBackupContent,
+  networkSecurityConfig), counts exported activity/service/receiver/provider,
+  flags `minSdk < 21` / `targetSdk < 33`. Human-readable `Findings`.
+- `internal/apk/security_test.go`: Hipp test on `shells/go-webview/shell_webview.apk`
+  (skip if absent, or `WTA_TEST_APK` env).
+- `cmd/wta/inspect.go`: `--security` flag, `printSecurity`, JSON `"security"`
+  field (alongside existing `"signing"`). `runInspectTo` gains `showSecurity`.
+
+### Changed
+- `cmd/wta/diff.go`: `runInspectTo` call updated for the new `showSecurity`
+  parameter (diff always passes `false`).
+
+### Verified
+- `shell_webview.apk`: debuggable=true, cleartext=true, allowBackup=false,
+  targetSdk<33, 1 exported component (`wta.shell.MainActivity`).
+
 ## 2026-12-10 — v4 Hipp closed (ExtractV3ApkDigest, 1:1 AOSP)
 
 ### Added
