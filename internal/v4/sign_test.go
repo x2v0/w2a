@@ -68,10 +68,7 @@ func TestSignV4_Hipp(t *testing.T) {
 	if _, err := exec.LookPath("apksigner"); err != nil {
 		t.Skip("apksigner not found")
 	}
-	dir := filepath.Join(os.Getenv("HOME"), "tmp")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		t.Fatal(err)
-	}
+	dir := t.TempDir()
 	src := filepath.Join(dir, "wta-v4-in.apk")
 	v3apk := filepath.Join(dir, "wta-v4-v3.apk")
 	idsig := v3apk + ".idsig"
