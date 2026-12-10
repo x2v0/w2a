@@ -19,7 +19,8 @@ func main() {
 	ksPass := flag.String("ks-pass", "", "keystore password (unused for PEM)")
 	alias := flag.String("alias", "", "key alias (PKCS#12 only)")
 	v1 := flag.Bool("v1", true, "enable JAR signing (V1)")
-	v2 := flag.Bool("v2", false, "enable APK Signature Scheme v2 (WIP - has known issues)")
+	v2 := flag.Bool("v2", false, "enable APK Signature Scheme v2 (pure Go)")
+	v3 := flag.Bool("v3", false, "enable APK Signature Scheme v3 (pure Go)")
 	flag.Parse()
 
 	if *src == "" || *dst == "" || *ksPath == "" {
@@ -33,7 +34,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	opts := apksig.Options{Cert: cert, Key: key, V1: *v1, V2: *v2}
+	opts := apksig.Options{Cert: cert, Key: key, V1: *v1, V2: *v2, V3: *v3}
 	if err := apksig.SignFile(*src, *dst, opts); err != nil {
 		fmt.Fprintf(os.Stderr, "wta-signapk: %v\n", err)
 		os.Exit(1)

@@ -16,18 +16,19 @@ type Options struct {
 	Key  *rsa.PrivateKey
 	V1   bool
 	V2   bool
+	V3   bool
 }
 
 // SignFile produces a signed APK.
 //
-// V1 (JAR signing) and V2 (APK Signature Scheme v2) are fully
-// implemented in pure Go (no apksigner). V1 is verified with apksigner;
-// V2 is verified by apksigner verify (Hipp test in v2_test.go).
+// V1 (JAR signing), V2 (APK Signature Scheme v2), and V3 (APK Signature
+// Scheme v3) are fully implemented in pure Go (no apksigner). Verified by
+// apksigner verify (Hipp tests in v2_test.go / v3_test.go).
 func SignFile(src, dst string, opts Options) error {
 	if opts.Cert == nil || opts.Key == nil {
 		return fmt.Errorf("apksig: cert and key required")
 	}
-	if !opts.V1 && !opts.V2 {
+	if !opts.V1 && !opts.V2 && !opts.V3 {
 		opts.V1 = true
 	}
 	zr, err := zip.OpenReader(src)
@@ -114,6 +115,23 @@ func SignFile(src, dst string, opts Options) error {
 		final, err := injectV2Block(base, signedData)
 		if err != nil {
 			return fmt.Errorf("apksig: v2 inject: %w", err)
+		}
+		base = final
+	}
+	if opts.V3 {
+		// v3 is independent of v2 (different block ID 0xf05368c0).
+		// AOSP V3SchemeSigner sets minSdk=28 (P), maxSdk=0x7fffffff.
+		digest, err := computeV2Digest(base)
+		if err != nil {
+			return fmt.Errorf("apksig: v3 digest: %w", err)
+		}
+		signedData, err := buildV3SignedDataForSigning(digest, opts.Cert, opts.Key, minSdkV3, maxSdkV3)
+		if err != nil {
+			return fmt.Errorf("apksig: v3 sign: %w", err)
+		}
+		final, err := injectV3Block(base, signedData)
+		if err != nil {
+			return fmt.Errorf("apksig: v3 inject: %w", err)
 		}
 		base = final
 	}
