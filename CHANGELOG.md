@@ -1,5 +1,35 @@
 # Changelog
 
+## 2026-12-10 — v4 Hipp closed (ExtractV3ApkDigest, 1:1 AOSP)
+
+### Added
+- `internal/apksig/v3_parse.go`: `findApkSigningBlock`, `ExtractV3ApkDigest`.
+  1:1 AOSP `V4SchemeSigner.getBestV3Digest` / `pickBestDigest`.
+  Parses APK Signing Block, locates v3 pair (0xf05368c0), reads
+  `LP(LP(signer))` -> `signer` -> `sd` -> `digestsContent` -> `record` -> `digest`.
+  Picks strongest by AOSP sorting order (CHUNKED_SHA256=0, VERITY=1, CHUNKED_SHA512=2).
+- `internal/v4/sign_test.go`: `TestSignV4_Hipp` unskipped. `apkDigest`
+  from `apksig.ExtractV3ApkDigest` (was `apksig.ComputeV2Digest` on the
+  final APK — wrong, because the final APK already contains the v3
+  signing block; the digest must come from the block itself).
+  `apksigner verify --v4-signature-file <idsig> <apk>` -> PASS.
+
+### Fixed
+- `findApkSigningBlock`: `sizeOfBlock` from `ApkSigningBlockUtils.findApkSigningBlock`
+  is `pairs_len + 8 + 16` (does not include the leading size prefix itself);
+  `pairsLen = sizeOfBlock - 24`, `start = magicStart - 8 - pairsLen - 8`,
+  compare `leadSize == sizeOfBlock`.
+
+### Notes
+- `buildV3SignedData` keeps `LP(LP(record))` (double LP) — apksigner
+  accepts this, `TestV3Sign` PASS. Parsing mirrors that layout:
+  `sd` starts with `LP(44) || LP(40) || record`, so the parser needs
+  `lpParse(sd, 0)` (digestsContent = `LP(40)||record`) before the loop,
+  then `lpParse(digestsContent, pos)` -> `record` (40), then
+  `lpParse(record, 4)` -> digest (32). AOSP-style single `LP(record)`
+  breaks `TestV3Sign` (`Malformed signer block`), so the double-LP
+  layout is the one we ship.
+
 ## 2026-12-10 — v3, verity, v4 (1:1 AOSP)
 
 ### Added
