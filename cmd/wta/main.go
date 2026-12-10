@@ -22,6 +22,7 @@ const usage = `wta — w2a CLI
 Usage:
   wta build    -c wta.yaml [--template builtin:minimal]  Build APK (builtin:minimal|webview)
   wta sign <apk>                         Sign APK (apksigner wrapper)
+  wta optimize <apk> [--zipalign] [--16k] [--check] [-o out.apk]  Pure-Go zipalign
   wta validate -c wta.yaml               Validate config only
   wta inspect  <apk> [-v] [--json] [--diff <apk2>]   Inspect APK / diff two
   wta diff     <a.apk> <b.apk> [--json] [--ignore p1,p2]  Compare two APKs
@@ -34,6 +35,7 @@ Usage:
   wta modules                              Validate modules/ catalog
   wta musl     [--ndk <path>] [--abis a,b]  Build musl libs via NDK
   wta init     -type <name> -name "..."  Generate starter wta.yaml (--list to see types)
+  wta init     --from-apk <apk>          Reverse-engineer APK into wta.yaml
   wta version                            Print version
   wta doctor                             Check environment (SDK, tools)
   wta verify   <apk>                     Verify APK signature
@@ -93,6 +95,8 @@ func main() {
 		cmdDoctor(os.Args[2:])
 	case "sign":
 		cmdSign(os.Args[2:])
+	case "optimize":
+		cmdOptimize(os.Args[2:])
 	case "verify":
 		cmdVerify(os.Args[2:])
 	case "version", "-v", "--version":
@@ -458,10 +462,19 @@ func cmdInit(args []string) {
 	pkg := fs.String("package", "com.example.app", "package name")
 	url := fs.String("url", "https://example.com", "target URL (for type=web)")
 	listOn := fs.Bool("list", false, "list available templates and exit")
+	fromAPK := fs.String("from-apk", "", "reverse-engineer APK into wta.yaml (incompatible with -type)")
 	fs.Parse(args)
 
 	if *listOn {
 		printInitList()
+		return
+	}
+	if *fromAPK != "" {
+		yaml, err := initFromAPK(*fromAPK)
+		if err != nil {
+			die(err)
+		}
+		fmt.Print(yaml)
 		return
 	}
 	if tmplOn {
