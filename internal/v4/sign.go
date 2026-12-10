@@ -78,7 +78,7 @@ func SignV4(apkPath, idsigPath string, cert *x509.Certificate, key *rsa.PrivateK
 	if err := v4sig.WriteTo(&buf); err != nil {
 		return fmt.Errorf("v4: write V4Signature: %w", err)
 	}
-	buf.Write(tree)
+	buf.Write(lp(tree))
 
 	if err := os.WriteFile(idsigPath, buf.Bytes(), 0o644); err != nil {
 		return fmt.Errorf("v4: write idsig: %w", err)
