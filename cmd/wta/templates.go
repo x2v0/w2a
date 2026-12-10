@@ -3,12 +3,6 @@ package main
 import "fmt"
 
 func starterYAML(typ, name, pkg, url string) string {
-	// Map alias types to canonical types (scaffold writes html-project/)
-	yamlTyp := typ
-	switch typ {
-	case "chat", "notes", "dashboard", "rss", "reader":
-		yamlTyp = "html"
-	}
 
 	header := fmt.Sprintf(`app:
   name: %q
@@ -20,7 +14,7 @@ func starterYAML(typ, name, pkg, url string) string {
 
 type: %s
 
-`, name, pkg, yamlTyp)
+`, name, pkg, typ)
 
 	switch typ {
 	case "web":
@@ -32,7 +26,7 @@ output:
   align: 4
   cache: true
 `, url)
-	case "html", "chat", "notes", "dashboard", "rss", "reader":
+	case "html":
 		return header + `html:
   source: ./html-project
   entryFile: index.html

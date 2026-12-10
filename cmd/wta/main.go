@@ -457,7 +457,6 @@ func cmdInit(args []string) {
 	name := fs.String("name", "My App", "app name")
 	pkg := fs.String("package", "com.example.app", "package name")
 	url := fs.String("url", "https://example.com", "target URL (for type=web)")
-	withDebug := fs.Bool("with-debug", false, "scaffold ./html-project/ with mtapi-debug.js (only for -type html)")
 	listOn := fs.Bool("list", false, "list available templates and exit")
 	fs.Parse(args)
 
@@ -472,40 +471,6 @@ func cmdInit(args []string) {
 	tmpl := starterYAML(*typ, *name, *pkg, *url)
 	fmt.Print(tmpl)
 
-	switch *typ {
-	case "html":
-		if *withDebug {
-			if err := scaffoldHTMLProject(*name, true); err != nil {
-				die(err)
-			}
-			fmt.Fprintln(os.Stderr, "  scaffolded ./html-project/ (index.html + mtapi-debug.js)")
-		}
-	case "chat":
-		if err := scaffoldChat(*name); err != nil {
-			die(err)
-		}
-		fmt.Fprintln(os.Stderr, "  scaffolded ./html-project/ (chat UI + mtapi-debug.js)")
-	case "notes":
-		if err := scaffoldNotes(*name); err != nil {
-			die(err)
-		}
-		fmt.Fprintln(os.Stderr, "  scaffolded ./html-project/ (notes UI + mtapi-debug.js)")
-	case "dashboard":
-		if err := scaffoldDashboard(*name); err != nil {
-			die(err)
-		}
-		fmt.Fprintln(os.Stderr, "  scaffolded ./html-project/ (dashboard UI + mtapi-debug.js)")
-	case "rss":
-		if err := scaffoldRss(*name); err != nil {
-			die(err)
-		}
-		fmt.Fprintln(os.Stderr, "  scaffolded ./html-project/ (RSS reader + mtapi-debug.js)")
-	case "reader":
-		if err := scaffoldReader(*name); err != nil {
-			die(err)
-		}
-		fmt.Fprintln(os.Stderr, "  scaffolded ./html-project/ (reader MD/HTML/TXT + mtapi-debug.js)")
-	}
 }
 
 func die(err error) {

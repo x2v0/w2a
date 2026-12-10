@@ -118,3 +118,22 @@ dist/
 *.apk.signed.tmp.idsig
 *.so
 \n# moved to x2v0/wta-examples\nexamples/\n
+# web-to-app (removed)
+README.wta.md
+TODO.md
+WORKFLOW.md
+art.md
+roadmap.md
+docs/
+modules/
+sample-bundles/
+cmd/wta/mtapi-debug.js
+scripts/build_sample_bundles.py
+scripts/check-all-demos.sh
+scripts/config_field_drift_allowlist.json
+scripts/generate_shell_strings.py
+scripts/run-all-demos.sh
+bin/wta-gensubmissions
+bin/wta-muslbridge
+bin/wta-validatemodules
+*.idsig
