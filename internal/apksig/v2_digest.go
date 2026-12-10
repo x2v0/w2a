@@ -107,3 +107,8 @@ func computeV2Digest(apk []byte) ([]byte, error) {
 	root := sha256.Sum256(concat)
 	return root[:], nil
 }
+
+// ComputeV2Digest is the exported wrapper (used by wta-signapk -v4).
+func ComputeV2Digest(apk []byte) ([]byte, error) {
+	return computeV2Digest(apk)
+}

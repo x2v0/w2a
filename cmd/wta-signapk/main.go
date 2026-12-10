@@ -10,6 +10,7 @@ import (
 	"os"
 
 	"github.com/x2v0/w2a/go/internal/apksig"
+	v4sign "github.com/x2v0/w2a/go/internal/v4"
 )
 
 func main() {
@@ -21,6 +22,7 @@ func main() {
 	v1 := flag.Bool("v1", true, "enable JAR signing (V1)")
 	v2 := flag.Bool("v2", false, "enable APK Signature Scheme v2 (pure Go)")
 	v3 := flag.Bool("v3", false, "enable APK Signature Scheme v3 (pure Go)")
+	v4 := flag.Bool("v4", false, "enable APK Signature Scheme v4 (writes .idsig next to APK)")
 	flag.Parse()
 
 	if *src == "" || *dst == "" || *ksPath == "" {
@@ -38,6 +40,24 @@ func main() {
 	if err := apksig.SignFile(*src, *dst, opts); err != nil {
 		fmt.Fprintf(os.Stderr, "wta-signapk: %v\n", err)
 		os.Exit(1)
+	}
+	if *v4 {
+		apk, err := os.ReadFile(*dst)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "wta-signapk: v4 read: %v\n", err)
+			os.Exit(1)
+		}
+		digest, err := apksig.ComputeV2Digest(apk)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "wta-signapk: v4 digest: %v\n", err)
+			os.Exit(1)
+		}
+		idsig := *dst + ".idsig"
+		if err := v4sign.SignV4(*dst, idsig, cert, key, digest); err != nil {
+			fmt.Fprintf(os.Stderr, "wta-signapk: v4: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("v4: %s\n", idsig)
 	}
 	fmt.Printf("signed: %s\n", *dst)
 }
