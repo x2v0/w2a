@@ -117,3 +117,4 @@ dist/
 *.apk.idsig
 *.apk.signed.tmp.idsig
 *.so
+\n# moved to x2v0/wta-examples\nexamples/\n

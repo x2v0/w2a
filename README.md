@@ -110,7 +110,7 @@ make clean              # rm -rf bin/
 
 - **[`AGENTS.md`](AGENTS.md)** — специфика `w2a` (среда, команды, триггеры, приоритеты, `Signature v2`).
 - **[`CHANGELOG.md`](CHANGELOG.md)** — история версий.
-- **`wta build -c examples/01-web.yaml`** — примеры в `examples/`.
+- **Примеры:** [github.com/x2v0/wta-examples](https://github.com/x2v0/wta-examples) (`git clone` рядом, `wta build -c ~/wta-examples/01-web.yaml`).
 
 ## Лицензия
 
