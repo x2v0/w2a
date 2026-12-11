@@ -66,8 +66,8 @@
 |---|---|---|
 | `wta sign --v3` | v3 (Android 9+) | ⭐⭐⭐ (✅ done) |
 | `wta sign --v3.1` | v3.1 (rotation + lineage) | ⭐⭐⭐⭐ |
-| `wta sign --v4` | v4 (`.idsig`, Android 11+) | ⭐⭐ |
-| `wta sign --v1 --v2 --v3 --v4` | все схемы сразу | ⭐ |
+| `wta sign --v4` | v4 (`.idsig`, Android 11+) | ⭐⭐ (✅ done) |
+| `wta sign --v1 --v2 --v3 --v4` | все схемы сразу | ⭐ (✅ done) |
 | `wta verify --all` | проверка всех схем (v1-v4) | ⭐ |
 | `wta sign --generate` | создать keystore (PKCS#12 / PEM) | ⭐ |
 | `wta sign --backup` | экспорт keystore в base64 | ⭐ |
@@ -90,7 +90,7 @@
 ### Diff / baseline (Hipp)
 | Команда | Что | Сложность |
 |---|---|---|
-| `wta diff --security` | diff только security полей (debuggable, cleartext, ...) | ⭐ |
+| `wta diff --security` | diff только security полей (debuggable, cleartext, ...) | ⭐ (✅ done) |
 | `wta diff --size` | diff по размерам (что выросло) | ⭐ |
 | `wta diff --permissions` | diff разрешений (добавлено / удалено) | ⭐ |
 | `wta baseline save --security` | baseline security полей | ⭐ |
@@ -147,14 +147,14 @@
 
 | # | Команда | Сложность |
 |---|---|---|
-| **1** | `wta sign --v3` | ⭐⭐⭐ |
+| **1** | `wta sign --v3` | ⭐⭐⭐ ✅ |
 | **2** | `wta sign --v3.1` | ⭐⭐⭐⭐ |
-| **3** | `wta sign --v4` | ⭐⭐ |
-| **4** | `wta inspect --security` | ⭐⭐ |
-| **5** | `wta optimize --zipalign` | ⭐ |
-| **6** | `wta diff --security` | ⭐ |
-| **7** | `wta convert --aab` | ⭐⭐⭐ |
-| **8** | `wta init --from-apk` | ⭐⭐⭐ |
+| **3** | `wta sign --v4` | ⭐⭐ ✅ |
+| **4** | `wta inspect --security` | ⭐⭐ ✅ |
+| **5** | `wta optimize --zipalign` | ⭐ ✅ |
+| **6** | `wta diff --security` | ⭐ ✅ |
+| **7** | `wta convert --aab` | ⭐⭐⭐ ✅ |
+| **8** | `wta init --from-apk` | ⭐⭐⭐ ✅ |
 
 ## Ссылки
 
