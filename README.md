@@ -35,6 +35,42 @@ make check          # build + go test ./... (одна команда)
 pkg install golang binutils termux-elf-cleaner apksigner openjdk-17
 ```
 
+## Матрешка: 5 APK из одного репозитория (свой APK как шаблон)
+
+`wta` умеет использовать **готовый APK** как шаблон: `template.apk: <path>`.
+Это архитектура «Матрешка» из блога (x2v0, 2026-12-07): `base.apk` → `goRO.apk`
+→ `goRW.apk` → `webRO.apk` → `webRW.apk`. Каждый следующий слой наследует
+манифест/ресурсы предыдущего и добавляет свой `.so`/`.dex`.
+
+```yaml
+# wta-goRW.yaml
+template:
+  apk: build/goRO.apk   # готовый APK как шаблон
+type: go
+go:
+  binary: build/server-rw
+output:
+  path: build/goRW.apk
+```
+
+```bash
+# 1. Собрать базовый APK
+./bin/wta build -c wta-goRO.yaml
+
+# 2. Собрать следующий слой поверх него
+./bin/wta build -c wta-goRW.yaml
+
+# Или через CLI:
+./bin/wta build -c wta.yaml --template build/goRO.apk
+```
+
+**Пример:** `x2v0/goshell` — 5 APK (base/goRO/goRW/webRO/webRW), 2.8 MB,
+сборка < 2 мин на телефоне. `wta` уже умеет `template.apk` + `target.Prepare`.
+
+**Важно:** шаблон — **свой** APK (ваш ключ/манифест). Модификация чужого APK
+(DeepSeek, YouTube и т.п.) нарушает ToS и copyright; `wta` — tool only, не
+cracker.
+
 ## Команды `wta`
 
 ```bash

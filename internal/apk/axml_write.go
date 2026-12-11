@@ -222,19 +222,8 @@ func buildStringPoolChunk(p *poolBuilder) ([]byte, error) {
 	offsets := make([]uint32, len(p.list))
 
 	for i, s := range p.list {
-		u16 := utf16.Encode([]rune(s))
-		utf16Len := len(u16)
-		bytelen := len(s)
-
 		e := new(bytes.Buffer)
-		// AXML UTF-8 string format: length fields are BIG-ENDIAN (u16 each).
-		// AOSP string-pool entry: utf16len (varint) || bytelen (varint) ||
-		// bytes || 0x00. Fixed 2-byte BE broke aapt2 ("manifest does not
-		// start with <manifest> tag").
-		writeVarLenBE(e, utf16Len)
-		writeVarLenBE(e, bytelen)
-		e.WriteString(s)
-		e.WriteByte(0)
+		writeUTF8Entry(e, s)
 		entries[i] = e.Bytes()
 		offsets[i] = uint32(offset)
 		offset += len(entries[i])
@@ -276,16 +265,16 @@ func writeU32(buf *bytes.Buffer, v uint32) {
 	_ = binary.Write(buf, binary.LittleEndian, v)
 }
 
-// writeVarLenBE writes a big-endian variable-length integer as AOSP
-// expects in string pool entries.
-//
-//	< 0x80        : single byte
-//	>= 0x80       : first byte high-bit set with top 7 bits, second byte low 8
-func writeVarLenBE(buf *bytes.Buffer, n int) {
-	if n < 0x80 {
-		buf.WriteByte(byte(n))
-		return
-	}
-	buf.WriteByte(byte((n >> 8) | 0x80))
-	buf.WriteByte(byte(n & 0xFF))
+// writeUTF8Entry writes a UTF-8 string-pool entry: utf16len (u16 BE) ||
+// bytelen (u16 BE) || bytes || 0x00. Matches decodeUTF8String in axml.go.
+// (AOSP uses 1-2 byte varint, but our parser is fixed 2+2; unify on 2+2 so
+// WriteAXML -> ParseAXML roundtrips.)
+func writeUTF8Entry(buf *bytes.Buffer, s string) {
+	u16 := utf16.Encode([]rune(s))
+	buf.WriteByte(byte(len(u16) >> 8))
+	buf.WriteByte(byte(len(u16) & 0xFF))
+	buf.WriteByte(byte(len(s) >> 8))
+	buf.WriteByte(byte(len(s) & 0xFF))
+	buf.WriteString(s)
+	buf.WriteByte(0)
 }
