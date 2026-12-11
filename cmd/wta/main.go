@@ -29,10 +29,11 @@ Usage:
   wta optimize <apk> --split abi|density|dex   Split APK (writes <apk>-<part>.apk)
   wta convert  <apk> --aab [-o out.aab]            Convert APK to AAB
   wta convert  <apk> --apks [-o out.apks]     Split APKs + empty toc.pb (MVP)
-  wta decompile <apk> [-o out] [--jadx] [--strict]   Java source (javajive pure Go / jadx)
-  wta dex2jar <apk> -o out.jar                DEX -> JAR (javajive, pure Go)
+  wta decompile <apk> [-o out] [--jadx] [--strict] [--mode compatibility|precision] [--analysis-budget N] [--structured]   Java source\n  wta dex2jar <apk> -o out.jar                DEX -> JAR (javajive, pure Go)
   wta inspect-javajive <apk> [--no-disasm]    Read-only JAR/DEX analysis (javajive, JSON)
-  wta jimage2jar <lib/modules> -o out.jar   JDK 9+ .jimage -> JAR (javajive, pure Go)\n  wta inspect-class <file.class>            .class metadata (javajive, pure Go)\n  wta serial <tojson|fromjson> <file|-|->    Java ObjectStream <-> JSON (javajive)\n  wta serve [-addr 127.0.0.1:8080] [-token <secret>]   HTTP API POST /build (stateless)
+  wta jimage2jar <lib/modules> -o out.jar     JDK 9+ .jimage -> JAR (javajive, pure Go)
+  wta inspect-class <file.class>               .class metadata (javajive, pure Go)
+  wta serial <tojson|fromjson> <file|->        Java ObjectStream <-> JSON (javajive)
   wta modify <apk> [--debuggable|--no-debuggable] [--cleartext] -o out --yes   Patch manifest (OWN APK only)
   wta init     --from-apk <apk>                    Reverse-engineer APK to wta.yaml
   wta init     -type web -name "..."               Generate starter wta.yaml
@@ -63,6 +64,11 @@ Examples:
   wta decompile build/app.apk --jadx -o build/src # jadx (Java, better structure)
   wta dex2jar build/app.apk -o build/app.jar
   wta serve -addr 127.0.0.1:8080                  # POST /build -> APK
+  wta jimage2jar $JAVA_HOME/lib/modules -o build/jdk.jar
+  wta serial tojson build/session.bin -hex
+  wta optimize build/app.apk --split abi
+  wta convert build/app.apk --apks -o build/app.apks
+  wta modify build/app.apk --debuggable -o build/app-dbg.apk --yes   # OWN APK only
 
 Templates:
   Внутренние шаблоны (каркасы APK) лежат в shells/ (используются автоматически).

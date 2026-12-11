@@ -78,7 +78,14 @@ wta build -c wta.yaml                    # Собрать APK
 wta sign <apk> [--v1] [--v2] [--v3] [--v4] -ks release.pem  # Pure Go signing
 wta inspect <apk> [-v] [--json] [--security]  # manifest/abis/signing/security
 wta inspect <apk> [--security] [--permissions] [--pii] [--trackers]  # + --root-detect/--ssl-pinning/--anti-debug/--emulator/--proxy/--frida-detect/--xposed-detect/--resources
-wta decompile <apk> [-o out] [--jadx]         # Java source (javajive pure Go / jadx)
+wta jimage2jar <lib/modules> -o out.jar     # JDK 9+ .jimage -> JAR (javajive, pure Go)
+wta inspect-class <file.class>              # .class metadata (javajive, pure Go)
+wta serial <tojson|fromjson> <file|->       # Java ObjectStream <-> JSON (javajive)
+wta optimize <apk> --split abi|density|dex  # Split APK (writes <apk>-<part>.apk)
+wta convert <apk> --apks [-o out.apks]      # Split APKs + empty toc.pb (MVP)
+wta serve [-addr 127.0.0.1:8080] [-token X] # HTTP API POST /build -> APK
+wta modify <apk> --debuggable/--cleartext -o out --yes  # OWN APK only
+wta decompile <apk> [-o out] [--jadx] [--strict] [--mode compatibility|precision] [--analysis-budget N] [--structured]  # Java source (javajive/jadx)
 wta dex2jar <apk> -o out.jar                 # DEX -> JAR (javajive, pure Go)
 wta inspect-javajive <apk> [--no-disasm]     # Read-only JAR/DEX analysis (javajive, JSON)
 wta serve [-addr 127.0.0.1:8080] [-token X]  # HTTP API: POST /build {config: <yaml>} -> APK

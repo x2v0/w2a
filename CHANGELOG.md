@@ -1,5 +1,40 @@
 # Changelog
 
+## 2026-12-11 — javajive extra + split + modify + axml fix (session 3)
+
+### Added
+- `wta jimage2jar <lib/modules|input.jimage> -o out.jar` — JDK 9+ .jimage
+  -> JAR view (javajive JImageToJar, pure Go).
+- `wta inspect-class <file.class>` — classfile metadata: version, access,
+  fields, methods, constant pool (javajive ParseClass / classinfo).
+- `wta serial <tojson|fromjson> <file|-> [--hex] [-o out]` — Java
+  ObjectStream <-> JSON, byte-exact (javajive serial).
+- `wta decompile --mode compatibility|precision`, `--analysis-budget N`,
+  `--structured` — pass-through to javajive (precision = better structure,
+  98.62% strict on pure-Java JARs).
+- `wta optimize <apk> --split abi|density|dex` — SplitAPK (internal/apk/
+  split.go), writes <apk>-<part>.apk.
+- `wta convert <apk> --apks [-o out.apks]` — MVP APK Set (split abi+density+dex,
+  zip with splits/*.apk + empty toc.pb; bundletool needs real toc.pb, ⭐⭐⭐).
+- `wta modify <apk> --debuggable|--no-debuggable|--cleartext -o out --yes`
+  — patch AndroidManifest attributes. WARNING: only for YOUR OWN APK.
+  Prescan flags (Go flag stops at first positional). Signature stripped.
+
+### Fixed
+- `internal/apk/axml_write.go`: WriteAXML string pool entry (utf16len u16 BE
+  || bytelen u16 BE || bytes || 0x00) — was writeVarLenBE (1-2 byte varint),
+  incompatible with decodeUTF8String. `inspect` on a modified APK failed with
+  "axml: string pool: invalid chunk"; now round-trips.
+- `internal/apk/axml_roundtrip_test.go`: unskip TestRoundtripSimple,
+  TestRoundtripModify (Hipp: fail on old, pass on new).
+- `cmd/wta/main.go` usage: jimage2jar/inspect-class/serial were one line with
+  literal \n; split into 3.
+
+### Notes
+- `wta serial -h` shows 'serial -h' (no subcommand); use 'wta serial tojson -h'
+  or 'wta serial fromjson -h'.
+- javajive 1.3.0 GA: 0 syntax errors, 0 VerifyError, 40/40 production APKs.
+
 ## 2026-12-11 — reverse engineering + serve (session 2)
 
 ### Added

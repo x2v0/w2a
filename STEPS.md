@@ -15,16 +15,18 @@
 - **12. `decompile` / `dex2jar` / `inspect-javajive`** — ✅ javajive (pure Go) + `--jadx` (`de9f618`, `8ce9f7f`).
 - **13. `inspect --root-detect`/`--ssl-pinning`/`--anti-debug`/`--emulator`/`--proxy`/`--frida-detect`/`--xposed-detect`/`--resources`** — ✅ (`6e30d2c`, `d3f52db`).
 - **14. `serve`** — ✅ HTTP API `POST /build` -> APK (`6e30d2c`).
+- **15. `decompile --jadx`/`--mode`/`--analysis-budget`/`--structured`** — ✅ (`de9f618`, session 3).
+- **16. `jimage2jar` / `inspect-class` / `serial`** — ✅ javajive wrappers (session 3).
+- **17. `optimize --split` / `convert --apks` / `modify` + `WriteAXML` fix** — ✅ (`2d3c722`, `ae92193`).
 
 ## ⏳ Next steps (швейцарский нож)
 
 | # | Команда | Что | Сложность | `f < 1` |
 |---|---|---|---|---|
-| **1** | `wta optimize --split` | split APK (ABI / density) | ⭐⭐⭐ | да |
-| **2** | `wta convert --apks` | split APKs | ⭐⭐⭐ | да |
-| **3** | `wta install --rish` | install via Shizuku | ⭐ | да |
-| **4** | `wta logs <pkg>` | logcat по пакету | ⭐ | да |
-| **5** | `deepsick` MCP | `/mcp` stateless HTTP 2026 (не `wta`) | ⭐⭐⭐⭐ | да |
+| **1** | `wta install --rish` | install via Shizuku | ⭐ | да |
+| **2** | `wta logs <pkg>` | logcat по пакету (нужен Shizuku) | ⭐ | да |
+| **3** | `toc.pb` (protobuf) | полный APK Set (bundletool) | ⭐⭐⭐ | да |
+| **4** | `deepsick` MCP | `/mcp` stateless HTTP 2026 (не `wta`) | ⭐⭐⭐⭐ | да |
 
 ## 📝 Принципы
 - **Hipp (#27):** любая ошибка → тест.
