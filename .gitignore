@@ -137,3 +137,5 @@ bin/wta-gensubmissions
 bin/wta-muslbridge
 bin/wta-validatemodules
 *.idsig
+shells/**/*.apk.src/
+*.apk.src/
