@@ -10,9 +10,29 @@ CMDS    ?= wta
 # Override: make test-all WTA_EXAMPLES=~/path
 WTA_EXAMPLES ?= $(HOME)/wta-examples
 
-.PHONY: all build test check test-v fmt vet clean test-all clean-all
+.PHONY: all build test check test-v fmt vet clean test-all clean-all help
 
 all: build
+
+# ─── Help ────────────────────────────────────────────────────
+help:  ## Show this help
+	@echo "w2a — Android APK builder (100% on phone)"
+	@echo ""
+	@echo "Usage: make <target>"
+	@echo ""
+	@echo "Targets:"
+	@echo "  all        Build all binaries (default)"
+	@echo "  build      Build all binaries"
+	@echo "  test       Run go test ./..."
+	@echo "  check      Build + test (one command)"
+	@echo "  test-v     Run go test -v ./..."
+	@echo "  test-all   Run wta test on examples repo"
+	@echo "  fmt        go fmt ./..."
+	@echo "  vet        go vet ./..."
+	@echo "  clean      rm -rf bin/"
+	@echo "  clean-all  clean + [OK]"
+	@echo "  apk        Build bin/wta.apk (zip: wta + externals)"
+	@echo "  release    apk + git tag + gh release"
 
 # ─── Build ───────────────────────────────────────────────────
 build:
