@@ -19,6 +19,18 @@
 - **Подпись:** `cd ~/w2a && ./bin/wta sign <apk> --v2 2>&1 | tee >(termux-clipboard-set)`.
 - **Проверка подписи:** `apksigner verify --verbose <apk> 2>&1 | tee >(termux-clipboard-set)`.
 
+## #31-ext — после расширения сигнатуры: go vet + go test (не go build)
+
+**Правило (расширение `#31`, `~/deepsick/AGENTS.md`):** если расширил сигнатуру функции
+(добавил параметр) — **всегда** `go vet ./... && go test ./...`, **не** только `go build ./...`.
+
+**Почему:** `go build` компилирует **не** тестовые файлы и **не** ловит вызовы из
+**других `.go` того же пакета** (только `go vet`/`go test`). Пример (сессия 2026-12-11):
+`runInspectTo` 10→11 args (`showPII`), `diff.go:101` не поймали `go build`, поймали `go test`.
+
+**Правило:** после `runInspectTo`/`SignFile`/любой экспортируемой сигнатуры —
+`go vet ./... && go test ./... && make check`.
+
 ## Триггеры (Skills)
 - **Правка `internal/apksig/`** → **`read_skill("apksig-v2")`** (1:1 порт Java → Go).
 - **Новый `MCP`-инструмент** → **`read_skill("mcp-tool")`** (схема, `inputSchema`, ошибки).
