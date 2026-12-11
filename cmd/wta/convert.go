@@ -46,8 +46,8 @@ func cmdConvert(args []string) {
 		fmt.Printf("convert: wrote %s (unsafe MVP: AXML manifest, resources.arsc)\n", outPath)
 		return
 	}
-	if err := aab.BuildAABProtoManifest(input, outPath); err != nil {
+	if err := aab.BuildAABProto(input, outPath); err != nil {
 		die(err)
 	}
-	fmt.Printf("convert: wrote %s (proto manifest, resources.arsc — session 3 pending)\n", outPath)
+	fmt.Printf("convert: wrote %s (proto manifest + resources.pb)\n", outPath)
 }
