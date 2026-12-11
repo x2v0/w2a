@@ -139,3 +139,6 @@ bin/wta-validatemodules
 *.idsig
 shells/**/*.apk.src/
 *.apk.src/
+
+# Debian packages (build artifacts)
+*.deb
