@@ -22,8 +22,7 @@ const usage = `wta — w2a CLI (Swiss knife for APK)
 Usage:
   wta build    -c wta.yaml [--json]     Build APK from config
   wta sign <apk> [--v1] [--v2] [--v3] [--v3.1 --lineage old.pem] [--v4] -ks <pem>  Sign APK (pure Go)
-  wta inspect  <apk> [--json] [--security] [--permissions] [--pii] [--trackers]\n               [--root-detect] [--ssl-pinning] [--anti-debug] [--emulator] [--proxy]\n               [--frida-detect] [--xposed-detect] [--resources] [--cert-chain] [--native] [--dex-classes]\n               [--bridge] [--bridge-risk] [--file-provider] [--sanitizer]   Inspect APK\n               [--frida-detect] [--xposed-detect] [--resources]   Inspect APK
-  wta optimize <apk> --zipalign [--16k] [--check]  Pure Go zipalign
+  wta inspect  <apk> [--json] [--full-audit]   Inspect APK (all audit flags)\n               [--security] [--permissions] [--pii] [--trackers] [--root-detect]\n               [--ssl-pinning] [--anti-debug] [--emulator] [--proxy] [--frida-detect]\n               [--xposed-detect] [--resources] [--cert-chain] [--native] [--dex-classes]\n               [--bridge] [--bridge-risk] [--file-provider] [--sanitizer]\n  wta optimize <apk> --zipalign [--16k] [--check]  Pure Go zipalign
   wta optimize <apk> --split abi|density|dex   Split APK (writes <apk>-<part>.apk)
   wta convert  <apk> --aab [-o out.aab]            Convert APK to AAB
   wta convert  <apk> --apks [-o out.apks]     Split APKs + empty toc.pb (MVP)

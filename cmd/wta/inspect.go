@@ -31,6 +31,7 @@ func cmdInspect(args []string) {
 	showBridgeRisk := fs.Bool("bridge-risk", false, "detect dangerous bridge methods (exec/readFile/getClipboard/FileOutputStream)")
 	showFileProvider := fs.Bool("file-provider", false, "detect FileProvider + FLAG_GRANT_READ_URI_PERMISSION + getCacheDir")
 	showSanitizer := fs.Bool("sanitizer", false, "detect path sanitizers (getCanonicalPath/normalize/..)")
+	showFullAudit := fs.Bool("full-audit", false, "enable ALL audit flags: --security --permissions --pii --trackers --root-detect --ssl-pinning --anti-debug --emulator --proxy --frida-detect --xposed-detect --resources --cert-chain --native --dex-classes --bridge --bridge-risk --file-provider --sanitizer")
 	showSecurity := fs.Bool("security", false, "show security findings (debuggable, cleartext, exported, allowBackup)")
 	showPII := fs.Bool("pii", false, "scan assets/res for PII (email, phone, AWS/Google keys, tokens)")
 	showTrackers := fs.Bool("trackers", false, "detect analytics/ads/crash/push SDKs in DEX")
@@ -82,6 +83,27 @@ func cmdInspect(args []string) {
 		return
 	}
 
+	if *showFullAudit {
+		*showSecurity = true
+		*showPerms = true
+		*showPII = true
+		*showTrackers = true
+		*showRootDetect = true
+		*showSSLPinning = true
+		*showAntiDebug = true
+		*showEmulator = true
+		*showProxy = true
+		*showFrida = true
+		*showXposed = true
+		*showResources = true
+		*showCertChain = true
+		*showNative = true
+		*showDexClasses = true
+		*showBridge = true
+		*showBridgeRisk = true
+		*showFileProvider = true
+		*showSanitizer = true
+	}
 	if err := runInspect(path, *verbose, *asJSON, *showTree, *showSize, *showAssets, *showLibs, *showPerms, *showSig, *showSecurity, *showPII, *showTrackers, *showRootDetect, *showSSLPinning, *showAntiDebug, *showEmulator, *showProxy, *showFrida, *showXposed, *showResources, *showCertChain, *showNative, *showDexClasses, *showBridge, *showBridgeRisk, *showFileProvider, *showSanitizer); err != nil {
 		die(err)
 	}
