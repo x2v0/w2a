@@ -32,7 +32,7 @@ Usage:
   wta decompile <apk> [-o out] [--jadx] [--strict]   Java source (javajive pure Go / jadx)
   wta dex2jar <apk> -o out.jar                DEX -> JAR (javajive, pure Go)
   wta inspect-javajive <apk> [--no-disasm]    Read-only JAR/DEX analysis (javajive, JSON)
-  wta serve [-addr 127.0.0.1:8080] [-token <secret>]   HTTP API POST /build (stateless)
+  wta jimage2jar <lib/modules> -o out.jar   JDK 9+ .jimage -> JAR (javajive, pure Go)\n  wta inspect-class <file.class>            .class metadata (javajive, pure Go)\n  wta serial <tojson|fromjson> <file|-|->    Java ObjectStream <-> JSON (javajive)\n  wta serve [-addr 127.0.0.1:8080] [-token <secret>]   HTTP API POST /build (stateless)
   wta modify <apk> [--debuggable|--no-debuggable] [--cleartext] -o out --yes   Patch manifest (OWN APK only)
   wta init     --from-apk <apk>                    Reverse-engineer APK to wta.yaml
   wta init     -type web -name "..."               Generate starter wta.yaml
@@ -124,6 +124,12 @@ func main() {
 		cmdVerify(os.Args[2:])
 		case "inspect-javajive":
 			cmdInspectJavajive(os.Args[2:])
+		case "jimage2jar":
+			cmdJImage2Jar(os.Args[2:])
+		case "inspect-class":
+			cmdInspectClass(os.Args[2:])
+		case "serial":
+			cmdSerial(os.Args[2:])
 		case "serve":
 			cmdServe(os.Args[2:])
 		case "modify":
