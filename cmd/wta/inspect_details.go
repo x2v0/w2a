@@ -80,15 +80,53 @@ func printLibs(zr *zip.Reader) {
 }
 
 func printPermissions(a *apk.APK) {
-	perms := a.ListPermissions()
-	if len(perms) == 0 {
+	info := a.InspectPermissions()
+	if info.Total == 0 {
 		fmt.Println("(no permissions declared)")
 		return
 	}
-	sort.Strings(perms)
-	fmt.Printf("Permissions (%d):\n", len(perms))
-	for _, p := range perms {
-		fmt.Printf("  %s\n", p)
+	fmt.Printf("Permissions (%d):\n", info.Total)
+	if len(info.Dangerous) > 0 {
+		fmt.Printf("  dangerous (%d):\n", len(info.Dangerous))
+		for _, p := range info.Dangerous {
+			fmt.Printf("    %s\n", p)
+		}
+	}
+	if len(info.Signature) > 0 {
+		fmt.Printf("  signature (%d):\n", len(info.Signature))
+		for _, p := range info.Signature {
+			fmt.Printf("    %s\n", p)
+		}
+	}
+	if len(info.Normal) > 0 {
+		fmt.Printf("  normal (%d):\n", len(info.Normal))
+		for _, p := range info.Normal {
+			fmt.Printf("    %s\n", p)
+		}
+	}
+	if len(info.Unknown) > 0 {
+		fmt.Printf("  unknown (%d):\n", len(info.Unknown))
+		for _, p := range info.Unknown {
+			fmt.Printf("    %s\n", p)
+		}
+	}
+	if len(info.Findings) > 0 {
+		fmt.Println("  findings:")
+		for _, f := range info.Findings {
+			fmt.Printf("    - %s\n", f)
+		}
+	}
+}
+
+func printPII(a *apk.APK) {
+	info := a.InspectPII()
+	if len(info.Findings) == 0 {
+		fmt.Println("PII: (none)")
+		return
+	}
+	fmt.Printf("PII (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-20s %-15s %s\n", f.File, f.Kind, f.Match)
 	}
 }
 
