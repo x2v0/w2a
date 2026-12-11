@@ -14,9 +14,10 @@ func cmdDecompile(args []string) {
 	out := fs.String("o", "", "output directory (default: <apk>.src)")
 	strict := fs.Bool("strict", false, "fail fast on DEX/Android errors (javajive --strict)")
 	quiet := fs.Bool("q", false, "quiet mode")
+	jadx := fs.Bool("jadx", false, "use jadx (Java, better structure) instead of javajive (pure Go)")
 	fs.Usage = func() {
 		fmt.Fprintln(os.Stderr, "Usage: wta decompile <apk> [-o out] [--strict] [-q]")
-		fmt.Fprintln(os.Stderr, "  Wraps `javajive decompile` (pure-Go, no JDK).")
+		fmt.Fprintln(os.Stderr, "  Wraps `javajive decompile` (pure-Go, no JDK) or `jadx` (Java, better structure, --jadx).")
 		fmt.Fprintln(os.Stderr, "  Install: go install github.com/yaklang/javajive/cmd/javajive@latest")
 		fs.PrintDefaults()
 	}
@@ -24,6 +25,7 @@ func cmdDecompile(args []string) {
 	args, preOut := extractStringFlag(args, "o")
 	args, preStrict := extractBoolFlag(args, "strict")
 	args, preQuiet := extractBoolFlag(args, "q")
+	args, preJadx := extractBoolFlag(args, "jadx")
 	if preOut != "" {
 		*out = preOut
 	}
@@ -33,6 +35,9 @@ func cmdDecompile(args []string) {
 	if preQuiet {
 		*quiet = true
 	}
+	if preJadx {
+		*jadx = true
+	}
 	fs.Parse(args)
 	if fs.NArg() < 1 {
 		fs.Usage()
@@ -41,6 +46,27 @@ func cmdDecompile(args []string) {
 	input := fs.Arg(0)
 	if _, err := os.Stat(input); err != nil {
 		die(fmt.Errorf("decompile: %w", err))
+	}
+	if *jadx {
+		if _, err := exec.LookPath("jadx"); err != nil {
+			die(fmt.Errorf("jadx not found in PATH (pkg install jadx)"))
+		}
+		if *out == "" {
+			*out = input + ".jadx"
+		}
+		argv := []string{"-d", *out, "--no-res"}
+		if *quiet {
+			argv = append(argv, "-q")
+		}
+		argv = append(argv, input)
+		cmd := exec.Command("jadx", argv...)
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		if err := cmd.Run(); err != nil {
+			die(fmt.Errorf("jadx: %w", err))
+		}
+		fmt.Println("decompile: OK (jadx, output:", *out, ")")
+		return
 	}
 	if _, err := exec.LookPath("javajive"); err != nil {
 		die(fmt.Errorf("javajive not found in PATH (install: go install github.com/yaklang/javajive/cmd/javajive@latest)"))

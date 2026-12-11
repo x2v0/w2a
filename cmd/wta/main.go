@@ -26,7 +26,7 @@ Usage:
   wta diff     <a.apk> <b.apk> [--json] [--security]  Compare two APKs
   wta optimize <apk> --zipalign [--16k] [--check]  Pure Go zipalign
   wta convert  <apk> --aab [-o out.aab]            Convert APK to AAB
-  wta decompile <apk> [-o out] [--strict]   Java source via javajive (pure Go)
+  wta decompile <apk> [-o out] [--jadx] [--strict]   Java source (javajive pure Go / jadx)
   wta init     --from-apk <apk>                    Reverse-engineer APK to wta.yaml
   wta init     -type web -name "..."               Generate starter wta.yaml
   wta validate -c wta.yaml [--explain]  Validate config only
