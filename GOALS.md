@@ -4,7 +4,7 @@
 
 ## Принципы
 
-- **Tool only:** `cmd/wta/` + `cmd/wta-signapk/` + `internal/` + `shells/go-webview/`. Никаких `docs/`, `modules/`, `sample-bundles/`, `scaffold`, `mtapi-debug`.
+- **Tool only:** `cmd/wta/` + `internal/` + `shells/go-webview/`. Никаких `docs/`, `modules/`, `sample-bundles/`, `scaffold`, `mtapi-debug`.
 - **1:1 AOSP:** v2/v3/v3.1/v4 — порт `platform/tools/apksig` (Java → Go), без гаданий (#3, #10, #33).
 - **Hipp (#27):** любая ошибка → тест. `TestV2Sign` — Hipp-style (`apksigner verify --verbose`).
 - **`make check` (#41):** build + test одной командой.
@@ -15,9 +15,8 @@
 
 ### Build / sign
 - `wta build -c wta.yaml` — собрать APK (types: web/html/frontend/go/gallery/image/video/multiweb/custom/nodejs).
-- `wta sign <apk> [--v2]` — подписать (apksigner CLI).
+- `wta sign <apk> [--v1] [--v2] [--v3] [--v3.1 --lineage old.pem] [--v4] -ks release.pem` — подписать (pure Go, без JDK).
 - `wta verify <apk>` — проверить подпись (apksigner verify).
-- `wta-signapk -in -out -keystore -v2` — подписать pure Go (без apksigner/JDK).
 
 ### Inspect / diff / baseline
 - `wta inspect <apk> [-v] [--json]` — manifest/abis/signing/alignment/elf/dex/zipBombs/icon.
@@ -65,7 +64,7 @@
 ### Подпись
 | Команда | Что | Сложность |
 |---|---|---|
-| `wta sign --v3` | v3 (Android 9+) | ⭐⭐⭐ |
+| `wta sign --v3` | v3 (Android 9+) | ⭐⭐⭐ (✅ done) |
 | `wta sign --v3.1` | v3.1 (rotation + lineage) | ⭐⭐⭐⭐ |
 | `wta sign --v4` | v4 (`.idsig`, Android 11+) | ⭐⭐ |
 | `wta sign --v1 --v2 --v3 --v4` | все схемы сразу | ⭐ |
@@ -77,7 +76,7 @@
 ### Inspect / security
 | Команда | Что | Сложность |
 |---|---|---|
-| `wta inspect --security` | security scan (debuggable, cleartext, exported, allowBackup, backup rules) | ⭐⭐ |
+| `wta inspect --security` | security scan (debuggable, cleartext, exported, allowBackup, backup rules) | ⭐⭐ (✅ done) |
 | `wta inspect --permissions` | все разрешения + опасные (опасно/обычные) | ⭐ |
 | `wta inspect --trackers` | известные SDK (analytics, ads) по DEX | ⭐⭐⭐ |
 | `wta inspect --native` | ELF библиотеки, ABI, 16KB alignment | ⭐⭐ |
@@ -100,7 +99,7 @@
 ### Optimize
 | Команда | Что | Сложность |
 |---|---|---|
-| `wta optimize --zipalign` | zipalign (4 / 16K) | ⭐ |
+| `wta optimize --zipalign` | zipalign (4 / 16K) | ⭐ (✅ done) |
 | `wta optimize --strip` | удалить debug символы из `.so` | ⭐⭐ |
 | `wta optimize --split` | split APK по ABI / density | ⭐⭐⭐ |
 | `wta optimize --recompress` | пересжать resources.arsc (zopfli) | ⭐⭐⭐ |
@@ -109,11 +108,11 @@
 ### Convert / generate
 | Команда | Что | Сложность |
 |---|---|---|
-| `wta convert --aab` | APK → AAB (Play Store) | ⭐⭐⭐ |
+| `wta convert --aab` | APK → AAB (Play Store) | ⭐⭐⭐ (✅ done) |
 | `wta convert --apks` | APK → split APKs | ⭐⭐⭐ |
 | `wta convert --pwa` | APK → PWA манифест | ⭐⭐ |
 | `wta convert --zip` | APK → zip (F-Droid) | ⭐ |
-| `wta init --from-apk` | APK → wta.yaml (обратная инженерия) | ⭐⭐⭐ |
+| `wta init --from-apk` | APK → wta.yaml (обратная инженерия) | ⭐⭐⭐ (✅ done) |
 | `wta init --from-pwa <url>` | URL → PWA → wta.yaml | ⭐⭐ |
 | `wta init --icons` | генерация иконок (mipmap) из PNG/SVG | ⭐⭐ |
 
