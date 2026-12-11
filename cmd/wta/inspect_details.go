@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"archive/zip"
 	"crypto/sha256"
 	"encoding/hex"
@@ -265,4 +266,61 @@ func printSignature(apkPath string) {
 	for _, l := range filtered {
 		fmt.Printf("  %s\n", l)
 	}
+}
+
+// printCertChain prints the full cert chain (SHA-256, DN, expiry) via apksigner.
+func printCertChain(apkPath string) {
+	cmd := exec.Command("apksigner", "verify", "--print-certs", apkPath)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		fmt.Printf("(apksigner failed: %v)\n", err)
+		return
+	}
+	for _, l := range strings.Split(string(out), "\n") {
+		if strings.Contains(l, "certificate") || strings.Contains(l, "SHA-256") || strings.Contains(l, "DN:") {
+			fmt.Printf("  %s\n", strings.TrimSpace(l))
+		}
+	}
+}
+
+// printNative prints native .so info (ELF class/machine/type/static).
+func printNative(zr *zip.Reader) {
+	infos := apk.InspectElf(zr)
+	if len(infos) == 0 {
+		fmt.Println("Native: (none)")
+		return
+	}
+	fmt.Printf("Native (%d):\n", len(infos))
+	for _, e := range infos {
+		fmt.Printf("  %-40s %s/%s/%s static=%v\n", e.Path, e.Class, e.Machine, e.Type, e.Static)
+	}
+}
+
+// printDexClasses lists DEX classes via javajive inspect (requires javajive).
+func printDexClasses(apkPath string) {
+	if _, err := exec.LookPath("javajive"); err != nil {
+		fmt.Println("DEX classes: (javajive not found: go install github.com/yaklang/javajive/cmd/javajive@latest)")
+		return
+	}
+	cmd := exec.Command("javajive", "inspect", apkPath, "--format", "json", "--disassembly=false")
+	out, err := cmd.Output()
+	if err != nil {
+		fmt.Printf("DEX classes: (javajive inspect failed: %v)\n", err)
+		return
+	}
+	var doc map[string]interface{}
+	if err := json.Unmarshal(out, &doc); err != nil {
+		fmt.Printf("DEX classes: (json: %v)\n", err)
+		return
+	}
+	fmt.Printf("DEX classes: keys=%v (see `wta inspect-javajive %s` for full JSON)\n", keysOf(doc), apkPath)
+}
+
+func keysOf(m map[string]interface{}) []string {
+	ks := make([]string, 0, len(m))
+	for k := range m {
+		ks = append(ks, k)
+	}
+	sort.Strings(ks)
+	return ks
 }

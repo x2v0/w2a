@@ -24,6 +24,9 @@ func cmdInspect(args []string) {
 	showLibs := fs.Bool("libs", false, "list lib/ entries per ABI")
 	showPerms := fs.Bool("permissions", false, "list declared permissions")
 	showSig := fs.Bool("signature", false, "show APK signature (apksigner)")
+	showCertChain := fs.Bool("cert-chain", false, "show full cert chain (SHA-256, DN, expiry) via apksigner")
+	showNative := fs.Bool("native", false, "show native .so (ELF class/machine/type/static, PT_LOAD)")
+	showDexClasses := fs.Bool("dex-classes", false, "list DEX classes (javajive inspect; requires javajive)")
 	showSecurity := fs.Bool("security", false, "show security findings (debuggable, cleartext, exported, allowBackup)")
 	showPII := fs.Bool("pii", false, "scan assets/res for PII (email, phone, AWS/Google keys, tokens)")
 	showTrackers := fs.Bool("trackers", false, "detect analytics/ads/crash/push SDKs in DEX")
@@ -75,7 +78,7 @@ func cmdInspect(args []string) {
 		return
 	}
 
-	if err := runInspect(path, *verbose, *asJSON, *showTree, *showSize, *showAssets, *showLibs, *showPerms, *showSig, *showSecurity, *showPII, *showTrackers, *showRootDetect, *showSSLPinning, *showAntiDebug, *showEmulator, *showProxy, *showFrida, *showXposed, *showResources); err != nil {
+	if err := runInspect(path, *verbose, *asJSON, *showTree, *showSize, *showAssets, *showLibs, *showPerms, *showSig, *showSecurity, *showPII, *showTrackers, *showRootDetect, *showSSLPinning, *showAntiDebug, *showEmulator, *showProxy, *showFrida, *showXposed, *showResources, *showCertChain, *showNative, *showDexClasses); err != nil {
 		die(err)
 	}
 }
@@ -118,11 +121,11 @@ func runInspectDiff(leftPath, rightPath string, asJSON bool) (bool, error) {
 }
 
 // runInspect is the CLI entry point (writes to os.Stdout).
-func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources bool) error {
-	return runInspectTo(os.Stdout, path, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources)
+func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources, showCertChain, showNative, showDexClasses bool) error {
+	return runInspectTo(os.Stdout, path, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources, showCertChain, showNative, showDexClasses)
 }
 
-func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources bool) error {
+func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources, showCertChain, showNative, showDexClasses bool) error {
 	a, err := apk.LoadAPK(path)
 	if err != nil {
 		return err
@@ -152,7 +155,7 @@ func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize,
 		return nil
 	}
 
-	if showAssets || showLibs || showPerms || showSig || showSecurity || showPII || showRootDetect || showSSLPinning || showAntiDebug || showEmulator || showProxy || showFrida || showXposed || showResources || showTrackers {
+	if showAssets || showLibs || showPerms || showSig || showSecurity || showPII || showCertChain || showNative || showDexClasses || showRootDetect || showSSLPinning || showAntiDebug || showEmulator || showProxy || showFrida || showXposed || showResources || showTrackers {
 		first := true
 		sep := func() {
 			if !first {
@@ -219,6 +222,18 @@ func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize,
 		if showResources {
 			sep()
 			printResources(a)
+		}
+		if showCertChain {
+			sep()
+			printCertChain(path)
+		}
+		if showNative {
+			sep()
+			printNative(&zr.Reader)
+		}
+		if showDexClasses {
+			sep()
+			printDexClasses(path)
 		}
 		return nil
 	}

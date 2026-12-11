@@ -22,15 +22,13 @@ const usage = `wta — w2a CLI (Swiss knife for APK)
 Usage:
   wta build    -c wta.yaml [--json]     Build APK from config
   wta sign <apk> [--v1] [--v2] [--v3] [--v3.1 --lineage old.pem] [--v4] -ks <pem>  Sign APK (pure Go)
-  wta inspect  <apk> [--json] [--security] [--permissions] [--pii] [--trackers]
-               [--root-detect] [--ssl-pinning] [--anti-debug] [--emulator] [--proxy]
+  wta inspect  <apk> [--json] [--security] [--permissions] [--pii] [--trackers]\n               [--root-detect] [--ssl-pinning] [--anti-debug] [--emulator] [--proxy]\n               [--frida-detect] [--xposed-detect] [--resources] [--cert-chain] [--native] [--dex-classes]   Inspect APK\n               [--root-detect] [--ssl-pinning] [--anti-debug] [--emulator] [--proxy]
                [--frida-detect] [--xposed-detect] [--resources]   Inspect APK
   wta optimize <apk> --zipalign [--16k] [--check]  Pure Go zipalign
   wta optimize <apk> --split abi|density|dex   Split APK (writes <apk>-<part>.apk)
   wta convert  <apk> --aab [-o out.aab]            Convert APK to AAB
   wta convert  <apk> --apks [-o out.apks]     Split APKs + empty toc.pb (MVP)
-  wta decompile <apk> [-o out] [--jadx] [--strict] [--mode compatibility|precision] [--analysis-budget N] [--structured]   Java source\n  wta dex2jar <apk> -o out.jar                DEX -> JAR (javajive, pure Go)
-  wta inspect-javajive <apk> [--no-disasm]    Read-only JAR/DEX analysis (javajive, JSON)
+  wta decompile <apk> [-o out] [--jadx] [--strict] [--mode compatibility|precision] [--analysis-budget N] [--structured] [--smali] [--to-go]   Java source\n  wta inspect-javajive <apk> [--no-disasm]    Read-only JAR/DEX analysis (javajive, JSON)
   wta jimage2jar <lib/modules> -o out.jar     JDK 9+ .jimage -> JAR (javajive, pure Go)
   wta inspect-class <file.class>               .class metadata (javajive, pure Go)
   wta serial <tojson|fromjson> <file|->        Java ObjectStream <-> JSON (javajive)
