@@ -2,49 +2,41 @@ package main
 
 import (
 	"crypto/rand"
+	"crypto/rsa"
+	"crypto/sha256"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/hex"
 	"fmt"
 	"math/big"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/x2v0/w2a/go/internal/signing"
 	"gopkg.in/yaml.v3"
 )
 
 type generateOpts struct {
-	Out       string
-	StorePass string
-	KeyAlias  string
-	KeyPass   string
+	Out      string
+	KeyAlias string
 	CN, O, OU string
-	L, ST, C  string
-	Validity  int
-	KeySize   int
-	Force     bool
-	NoConfig  bool
+	L, ST, C string
+	Validity int
+	KeySize  int
+	Force    bool
+	NoConfig bool
 }
 
+// generateKeystore creates a PEM keystore (CERTIFICATE + RSA PRIVATE KEY),
+// pure Go (no keytool).
 func generateKeystore(o generateOpts) error {
 	if _, err := os.Stat(o.Out); err == nil && !o.Force {
 		return fmt.Errorf("keystore already exists: %s (use --force to overwrite)", o.Out)
 	}
 	if dir := filepath.Dir(o.Out); dir != "" && dir != "." {
 		_ = os.MkdirAll(dir, 0o700)
-	}
-
-	genPass := false
-	if o.StorePass == "" {
-		p, err := randomPassword(24)
-		if err != nil {
-			return err
-		}
-		o.StorePass = p
-		genPass = true
-	}
-	if o.KeyPass == "" {
-		o.KeyPass = o.StorePass
 	}
 	if o.KeyAlias == "" {
 		o.KeyAlias = "wta"
@@ -55,114 +47,82 @@ func generateKeystore(o generateOpts) error {
 	if o.KeySize == 0 {
 		o.KeySize = 2048
 	}
-
-	var dn []string
-	add := func(k, v string) {
-		if v != "" {
-			dn = append(dn, k+"="+v)
-		}
+	cn := o.CN
+	if cn == "" {
+		cn = "wta"
 	}
-	add("CN", o.CN)
-	add("O", o.O)
-	add("OU", o.OU)
-	add("L", o.L)
-	add("ST", o.ST)
-	add("C", o.C)
-	if len(dn) == 0 {
-		dn = append(dn, "CN=wta")
+	key, err := rsa.GenerateKey(rand.Reader, o.KeySize)
+	if err != nil {
+		return fmt.Errorf("rsa: %w", err)
 	}
-	dname := strings.Join(dn, ", ")
-
-	args := []string{
-		"-genkeypair",
-		"-keystore", o.Out,
-		"-storetype", "PKCS12",
-		"-storepass", o.StorePass,
-		"-keypass", o.KeyPass,
-		"-alias", o.KeyAlias,
-		"-keyalg", "RSA",
-		"-keysize", fmt.Sprintf("%d", o.KeySize),
-		"-validity", fmt.Sprintf("%d", o.Validity),
-		"-dname", dname,
+	notBefore := time.Now().Add(-time.Hour)
+	notAfter := notBefore.Add(time.Duration(o.Validity) * 24 * time.Hour)
+	serial, err := rand.Int(rand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
+	if err != nil {
+		return err
 	}
-
-	fmt.Fprintf(os.Stderr, "→ generating: %s\n  alias:    %s\n  DN:       %s\n  validity: %d days\n  keysize:  %d\n",
-		o.Out, o.KeyAlias, dname, o.Validity, o.KeySize)
-
-	cmd := exec.Command("keytool", args...)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("keytool failed: %w", err)
+	tmpl := &x509.Certificate{
+		SerialNumber: serial,
+		Subject: pkix.Name{
+			CommonName:         cn,
+			Organization:       nonEmpty(o.O),
+			OrganizationalUnit: nonEmpty(o.OU),
+			Locality:           nonEmpty(o.L),
+			Province:           nonEmpty(o.ST),
+			Country:            nonEmpty(o.C),
+		},
+		NotBefore:             notBefore,
+		NotAfter:              notAfter,
+		KeyUsage:              x509.KeyUsageDigitalSignature,
+		BasicConstraintsValid: true,
 	}
-
+	der, err := x509.CreateCertificate(rand.Reader, tmpl, tmpl, &key.PublicKey, key)
+	if err != nil {
+		return fmt.Errorf("create cert: %w", err)
+	}
+	cert, err := x509.ParseCertificate(der)
+	if err != nil {
+		return err
+	}
+	if err := savePEM(cert, key, o.Out); err != nil {
+		return err
+	}
 	_ = os.Chmod(o.Out, 0o600)
 
-	fp := fingerprint(o.Out, o.StorePass)
+	fp := fingerprintCert(cert)
 
 	if !o.NoConfig {
-		if err := updateSignYAML(o.Out, o.StorePass, o.KeyAlias, o.KeyPass); err != nil {
+		if err := updateSignYAML(o.Out, o.KeyAlias); err != nil {
 			fmt.Fprintf(os.Stderr, "warn: failed to update sign.yaml: %v\n", err)
 		}
 	}
-
-	fmt.Fprintf(os.Stderr, "\n[OK] keystore: %s\n", o.Out)
-	if fp != "" {
-		fmt.Fprintf(os.Stderr, "     SHA256: %s\n", fp)
-	}
-	if genPass {
-		fmt.Fprintf(os.Stderr, "\n     store pass: %s\n     key pass:   %s\n", o.StorePass, o.KeyPass)
-	}
-	fmt.Fprintln(os.Stderr, "\n⚠  BACKUP THIS FILE + PASSWORD!")
-	fmt.Fprintln(os.Stderr, "   Lost keystore = lost ability to update APK on users' devices.")
+	fmt.Fprintf(os.Stderr, "\n[OK] keystore: %s (PEM: CERTIFICATE + RSA PRIVATE KEY)\n", o.Out)
+	fmt.Fprintf(os.Stderr, "     SHA256: %s\n", fp)
+	fmt.Fprintln(os.Stderr, "\n⚠  BACKUP THIS FILE!")
 	return nil
 }
 
-func randomPassword(n int) (string, error) {
-	const alphabet = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
-	var b strings.Builder
-	for i := 0; i < n; i++ {
-		idx, err := rand.Int(rand.Reader, big.NewInt(int64(len(alphabet))))
-		if err != nil {
-			return "", err
-		}
-		b.WriteByte(alphabet[idx.Int64()])
+func nonEmpty(s string) []string {
+	if s == "" {
+		return nil
 	}
-	return b.String(), nil
+	return []string{s}
 }
 
-func fingerprint(keystore, pass string) string {
-	out, err := exec.Command("keytool", "-list", "-v",
-		"-keystore", keystore,
-		"-storetype", "PKCS12",
-		"-storepass", pass).CombinedOutput()
-	if err != nil {
-		return ""
-	}
-	for _, line := range strings.Split(string(out), "\n") {
-		line = strings.TrimSpace(line)
-		for _, key := range []string{"SHA-256:", "SHA256:", "SHA-256 :", "SHA256 :"} {
-			if strings.HasPrefix(line, key) {
-				return strings.TrimSpace(strings.TrimPrefix(line, key))
-			}
-		}
-	}
-	return ""
+func fingerprintCert(cert *x509.Certificate) string {
+	sum := sha256.Sum256(cert.Raw)
+	return strings.ToUpper(hex.EncodeToString(sum[:]))
 }
 
-func updateSignYAML(keystore, ksPass, alias, keyPass string) error {
+func updateSignYAML(keystore, alias string) error {
 	path := signing.GlobalConfigPath()
 	_ = os.MkdirAll(filepath.Dir(path), 0o700)
-
 	c := signing.Config{}
 	if data, err := os.ReadFile(path); err == nil {
 		_ = yaml.Unmarshal(data, &c)
 	}
 	c.Keystore = keystore
-	c.KsPass = "pass:" + ksPass
 	c.KeyAlias = alias
-	c.KeyPass = "pass:" + keyPass
-
 	data, err := yaml.Marshal(&c)
 	if err != nil {
 		return err

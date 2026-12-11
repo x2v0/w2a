@@ -7,25 +7,23 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/x2v0/w2a/go/internal/apksig"
 	"github.com/x2v0/w2a/go/internal/signing"
+	v4sign "github.com/x2v0/w2a/go/internal/v4"
 )
 
 func cmdSign(args []string) {
 	fs := flag.NewFlagSet("sign", flag.ExitOnError)
 	out := fs.String("o", "", "output APK (default: <apk>-signed.apk)")
-	ks := fs.String("ks", "", "keystore path")
-	ksPass := fs.String("ks-pass", "", "keystore password (pass:xxx)")
-	keyAlias := fs.String("key-alias", "", "key alias")
-	keyPass := fs.String("key-pass", "", "key password (pass:xxx)")
+	ks := fs.String("ks", "", "keystore path (PEM: cert + RSA key)")
 	v1 := fs.Bool("v1", false, "v1 scheme")
 	v2 := fs.Bool("v2", false, "v2 scheme")
 	v3 := fs.Bool("v3", false, "v3 scheme")
+	v31 := fs.Bool("v3.1", false, "v3.1 scheme (rotation + lineage)")
 	v4 := fs.Bool("v4", false, "v4 scheme (writes .idsig)")
-	minSdk := fs.Int("min-sdk", 0, "minSdk override")
-	dryRun := fs.Bool("dry-run", false, "print apksigner command only")
+	lineagePath := fs.String("lineage", "", "old PEM cert/key for v3.1 rotation")
 	wtaYAML := fs.String("c", "", "wta.yaml path (default: next to APK)")
-	noVerify := fs.Bool("no-verify", false, "skip apksigner verify")
-	generate := fs.Bool("generate", false, "generate keystore instead of signing")
+	generate := fs.Bool("generate", false, "generate PEM keystore instead of signing")
 	cn := fs.String("cn", "", "DN: Common Name (for --generate)")
 	org := fs.String("org", "", "DN: Organization (for --generate)")
 	ou := fs.String("ou", "", "DN: Organizational Unit (for --generate)")
@@ -38,17 +36,14 @@ func cmdSign(args []string) {
 	noConfig := fs.Bool("no-config", false, "don't update sign.yaml (for --generate)")
 	fs.Usage = func() {
 		fmt.Fprintln(os.Stderr, "Usage: wta sign [flags] <apk>")
-		fmt.Fprintln(os.Stderr, "\nPriority: CLI → env → wta.yaml sign: → ~/.config/w2a/sign.yaml")
+		fmt.Fprintln(os.Stderr, "\nPure Go: v1/v2/v3/v3.1/v4 (no apksigner, no keytool).")
+		fmt.Fprintln(os.Stderr, "Keystore: PEM (CERTIFICATE + RSA PRIVATE KEY).")
 		fs.PrintDefaults()
 	}
 
-	// Go's flag package stops at first non-flag arg.
-	// Reorder: "-flag" args first, positional last.
 	{
 		valueFlags := map[string]bool{
-			"o": true, "ks": true, "ks-pass": true,
-			"key-alias": true, "key-pass": true,
-			"min-sdk": true, "c": true,
+			"o": true, "ks": true, "c": true, "lineage": true,
 			"cn": true, "org": true, "ou": true, "loc": true,
 			"state": true, "country": true,
 			"validity": true, "keysize": true,
@@ -81,23 +76,10 @@ func cmdSign(args []string) {
 		}
 		ksPath := signing.ExpandHome(*ks)
 		if ksPath == "" {
-			ksPath = signing.ExpandHome("~/.config/w2a/keystore.p12")
-		}
-		storePass := strings.TrimPrefix(*ksPass, "pass:")
-		if storePass == "" {
-			storePass = os.Getenv("WTA_KS_PASS")
-		}
-		aliasV := *keyAlias
-		if aliasV == "" {
-			aliasV = "wta"
-		}
-		keyPassV := strings.TrimPrefix(*keyPass, "pass:")
-		if keyPassV == "" {
-			keyPassV = os.Getenv("WTA_KEY_PASS")
+			ksPath = signing.ExpandHome("~/.config/w2a/keystore.pem")
 		}
 		err := generateKeystore(generateOpts{
-			Out: ksPath, StorePass: storePass,
-			KeyAlias: aliasV, KeyPass: keyPassV,
+			Out: ksPath, KeyAlias: "wta",
 			CN: *cn, O: *org, OU: *ou,
 			L: *loc, ST: *state, C: *country,
 			Validity: *validity, KeySize: *keysize,
@@ -120,77 +102,93 @@ func cmdSign(args []string) {
 		os.Exit(1)
 	}
 
-	// Resolve config sources
+	// Resolve keystore: CLI > env > project > global.
 	global := signing.LoadGlobal()
 	projectYAML := *wtaYAML
 	if projectYAML == "" {
 		projectYAML = filepath.Join(filepath.Dir(apkPath), "wta.yaml")
 	}
 	project := signing.LoadProject(projectYAML)
-
-	cliOpts := signing.Options{
-		Keystore: *ks, KsPass: *ksPass,
-		KeyAlias: *keyAlias, KeyPass: *keyPass,
-		V1: *v1, V2: *v2, V3: *v3, V4: *v4,
-		MinSDK:         *minSdk,
-		ExplicitScheme: *v1 || *v2 || *v3 || *v4,
+	ksPath := *ks
+	if ksPath == "" {
+		ksPath = os.Getenv("WTA_KEYSTORE")
 	}
-	opts := signing.Resolve(cliOpts, project, global)
+	if ksPath == "" {
+		ksPath = project.Keystore
+	}
+	if ksPath == "" {
+		ksPath = global.Keystore
+	}
+	if ksPath == "" {
+		ksPath = signing.ExpandHome("~/.config/w2a/keystore.pem")
+	}
+	ksPath = signing.ExpandHome(ksPath)
+
+	cert, key, err := loadPEM(ksPath)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "wta sign: %v\n", err)
+		os.Exit(1)
+	}
+
+	explicit := *v1 || *v2 || *v3 || *v31 || *v4
+	opts := apksig.Options{
+		Cert: cert, Key: key,
+		V1: *v1 || !explicit, V2: *v2 || !explicit,
+		V3: *v3, V31: *v31,
+	}
+	if *v31 {
+		if *lineagePath == "" {
+			fmt.Fprintln(os.Stderr, "wta sign: --v3.1 requires --lineage <old.pem>")
+			os.Exit(1)
+		}
+		oldCert, oldKey, err := loadPEM(signing.ExpandHome(*lineagePath))
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "wta sign: lineage: %v\n", err)
+			os.Exit(1)
+		}
+		lineage := &apksig.Lineage{}
+		if err := lineage.AddRotation(oldCert, oldKey, cert); err != nil {
+			fmt.Fprintf(os.Stderr, "wta sign: lineage: %v\n", err)
+			os.Exit(1)
+		}
+		opts.Lineage = lineage
+	}
 
 	outputPath := *out
 	if outputPath == "" {
 		outputPath = strings.TrimSuffix(apkPath, ".apk") + "-signed.apk"
 	}
 
-	if *dryRun {
-		// build apksigner args for display only
-		args := []string{
-			"sign",
-			"--ks", opts.Keystore,
-			"--ks-pass", opts.KsPass,
-			"--ks-key-alias", opts.KeyAlias,
-			"--key-pass", opts.KeyPass,
-			"--out", outputPath,
-		}
-		if opts.ExplicitScheme {
-			if opts.V1 {
-				args = append(args, "--v1-signing-enabled", "true")
-			}
-			if opts.V2 {
-				args = append(args, "--v2-signing-enabled", "true")
-			}
-			if opts.V3 {
-				args = append(args, "--v3-signing-enabled", "true")
-			}
-			if opts.V4 {
-				args = append(args, "--v4-signing-enabled", "true")
-			}
-		}
-		if opts.MinSDK > 0 {
-			args = append(args, "--min-sdk-version", fmt.Sprintf("%d", opts.MinSDK))
-		}
-		args = append(args, apkPath)
-		fmt.Println("apksigner", signing.RedactArgs(args))
-		return
+	schemesMsg := "v1+v2 (default)"
+	if explicit {
+		schemesMsg = fmt.Sprintf("v1=%t v2=%t v3=%t v31=%t v4=%t",
+			opts.V1, opts.V2, opts.V3, opts.V31, *v4)
 	}
+	fmt.Fprintf(os.Stderr, "→ signing: %s\n  keystore: %s\n  schemes: %s\n  out: %s\n",
+		apkPath, ksPath, schemesMsg, outputPath)
 
-	schemesMsg := "auto (per APK minSdk)"
-	if opts.ExplicitScheme {
-		schemesMsg = fmt.Sprintf("v1=%t v2=%t v3=%t v4=%t", opts.V1, opts.V2, opts.V3, opts.V4)
-	}
-	fmt.Fprintf(os.Stderr, "→ signing: %s\n  keystore: %s\n  alias: %s\n  schemes: %s\n  out: %s\n",
-		apkPath, opts.Keystore, opts.KeyAlias, schemesMsg, outputPath)
-
-	if err := signing.Sign(apkPath, outputPath, opts); err != nil {
+	if err := apksig.SignFile(apkPath, outputPath, opts); err != nil {
 		fmt.Fprintf(os.Stderr, "wta sign: %v\n", err)
 		os.Exit(1)
 	}
 
-	if !*noVerify {
-		if err := signing.Verify(outputPath); err != nil {
-			fmt.Fprintf(os.Stderr, "wta sign: verify failed: %v\n", err)
+	if *v4 {
+		apk, err := os.ReadFile(outputPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "wta sign: v4 read: %v\n", err)
 			os.Exit(1)
 		}
+		digest, err := apksig.ComputeV2Digest(apk)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "wta sign: v4 digest: %v\n", err)
+			os.Exit(1)
+		}
+		idsig := outputPath + ".idsig"
+		if err := v4sign.SignV4(outputPath, idsig, cert, key, digest); err != nil {
+			fmt.Fprintf(os.Stderr, "wta sign: v4: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Printf("v4: %s\n", idsig)
 	}
 
 	st, _ := os.Stat(outputPath)

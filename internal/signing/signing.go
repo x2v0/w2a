@@ -8,9 +8,7 @@
 package signing
 
 import (
-	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -155,63 +153,6 @@ func Resolve(cli Options, project, global Config) Options {
 // FromConfigAndEnv builds Options from config.SignSection + env + global.
 func FromConfigAndEnv(sign config.SignSection) Options {
 	return Resolve(Options{}, FromSignSection(sign), LoadGlobal())
-}
-
-// Sign signs inPath → outPath via apksigner.
-func Sign(inPath, outPath string, o Options) error {
-	if _, err := os.Stat(o.Keystore); err != nil {
-		return fmt.Errorf("keystore not found: %s", o.Keystore)
-	}
-	if o.KsPass == "" || o.KeyAlias == "" || o.KeyPass == "" {
-		return fmt.Errorf("keystore password / key alias / key password required")
-	}
-
-	args := []string{
-		"sign",
-		"--ks", o.Keystore,
-		"--ks-pass", o.KsPass,
-		"--ks-key-alias", o.KeyAlias,
-		"--key-pass", o.KeyPass,
-		"--out", outPath,
-	}
-	if o.ExplicitScheme {
-		if o.V1 {
-			args = append(args, "--v1-signing-enabled", "true")
-		}
-		if o.V2 {
-			args = append(args, "--v2-signing-enabled", "true")
-		}
-		if o.V3 {
-			args = append(args, "--v3-signing-enabled", "true")
-		}
-		if o.V4 {
-			args = append(args, "--v4-signing-enabled", "true")
-		}
-	}
-	if o.MinSDK > 0 {
-		args = append(args, "--min-sdk-version", fmt.Sprintf("%d", o.MinSDK))
-	}
-	args = append(args, inPath)
-
-	cmd := exec.Command("apksigner", args...)
-	cmd.Stdout = os.Stderr
-	cmd.Stderr = os.Stderr
-	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("apksigner: %w", err)
-	}
-	return nil
-}
-
-// Verify checks an APK's signature via apksigner verify (WARNINGs filtered).
-func Verify(path string) error {
-	out, err := exec.Command("apksigner", "verify", path).CombinedOutput()
-	for _, line := range strings.Split(string(out), "\n") {
-		if strings.HasPrefix(line, "WARNING:") || strings.TrimSpace(line) == "" {
-			continue
-		}
-		fmt.Println(line)
-	}
-	return err
 }
 
 // NormalizePass ensures "pass:xxx" prefix unless already prefixed.
