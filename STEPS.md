@@ -12,18 +12,19 @@
 - **9. `wta inspect --permissions`** — ✅ классификация (dangerous/normal/signature/unknown) + JSON (`d58025d`).
 - **10. `wta inspect --pii`** — ✅ assets scan (email/phone/AWS/AIza/token), masked (`d58025d`).
 - **11. `fix(signing)`** — ✅ `Sign` facade (pure Go apksig v1/v2/v3/v4) + `Generate` (`415e30b`).
+- **12. `decompile` / `dex2jar` / `inspect-javajive`** — ✅ javajive (pure Go) + `--jadx` (`de9f618`, `8ce9f7f`).
+- **13. `inspect --root-detect`/`--ssl-pinning`/`--anti-debug`/`--emulator`/`--proxy`/`--frida-detect`/`--xposed-detect`/`--resources`** — ✅ (`6e30d2c`, `d3f52db`).
+- **14. `serve`** — ✅ HTTP API `POST /build` -> APK (`6e30d2c`).
 
 ## ⏳ Next steps (швейцарский нож)
 
 | # | Команда | Что | Сложность | `f < 1` |
 |---|---|---|---|---|
-| **1** | `wta optimize --strip` | debug-символы из `.so` (`debug/elf`) | ⭐⭐ | да |
-| ~~2~~ | ~~`wta inspect --trackers`~~ | ~~analytics/ads SDK~~ | ~~⭐⭐⭐~~ | ✅ `internal/apk/trackers.go` |
-| **3** | `wta serve` | HTTP API (`POST /build` → APK) | ⭐⭐ | да |
-| **4** | `wta optimize --split` | split APK (ABI / density) | ⭐⭐⭐ | да |
-| **5** | `wta convert --apks` | split APKs | ⭐⭐⭐ | да |
-| **6** | `wta install --rish` | install via Shizuku | ⭐ | да |
-| **7** | `wta logs <pkg>` | logcat по пакету | ⭐ | да |
+| **1** | `wta optimize --split` | split APK (ABI / density) | ⭐⭐⭐ | да |
+| **2** | `wta convert --apks` | split APKs | ⭐⭐⭐ | да |
+| **3** | `wta install --rish` | install via Shizuku | ⭐ | да |
+| **4** | `wta logs <pkg>` | logcat по пакету | ⭐ | да |
+| **5** | `deepsick` MCP | `/mcp` stateless HTTP 2026 (не `wta`) | ⭐⭐⭐⭐ | да |
 
 ## 📝 Принципы
 - **Hipp (#27):** любая ошибка → тест.

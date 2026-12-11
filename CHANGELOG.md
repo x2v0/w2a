@@ -1,5 +1,42 @@
 # Changelog
 
+## 2026-12-11 — reverse engineering + serve (session 2)
+
+### Added
+- `wta decompile <apk> [-o out] [--jadx] [--strict] [-q]` — Java source.
+  Default: `javajive` (pure Go, no JDK). `--jadx`: jadx 1.5.7 (Java, better
+  structure recovery: 1393 vs 1511 diff lines on shell_webview MainActivity,
+  704 orig lines; neither is 1:1, decompilers lose comments/final/interface).
+- `wta dex2jar <apk> -o out.jar [--strict] [-q]` — DEX -> JAR (javajive,
+  pure Go). Smoke: shell_webview.apk -> shell.jar 67 KB, 32 classes,
+  108/113 methods translated, 0 warnings.
+- `wta inspect-javajive <apk> [--no-disasm] [-q]` — read-only JAR/DEX
+  analysis (javajive inspect --format json; keys: schema_version, status,
+  archive, artifact, dex_files, diagnostics).
+- `wta inspect --root-detect` — su/busybox/Magisk/superuser/Xposed/root-check.
+- `wta inspect --ssl-pinning` — CertificatePinner/TrustManager/HostnameVerifier/
+  network-security-config/conscrypt.
+- `wta inspect --anti-debug` — isDebuggerConnected/ptrace/TracerPid/waitForDebugger.
+- `wta inspect --emulator` — fingerprint/goldfish/ranchu/qemu.
+- `wta inspect --proxy` — ProxySelector/http.proxyHost/ProxyInfo.
+- `wta inspect --frida-detect` — frida-server/linjector/gum-js-loop/27042/27043.
+- `wta inspect --xposed-detect` — XposedBridge/XposedHelpers/EdXposed.
+- `wta inspect --resources` — resources.arsc summary (packages, types, global strings).
+- `wta serve [-addr 127.0.0.1:8080] [-token <secret>] [-work <dir>] [-no-sign] [-sign]`
+  — stateless HTTP API: `POST /build {"config":"<wta.yaml>"}` -> APK bytes;
+  `GET /healthz` -> {"ok":true}. Default unsigned (pure-Go PEM only; p12 fails).
+
+### Fixed
+- `Makefile`: `CMDS ?= wta` (build was a no-op: `for c in $(CMDS)` never ran).
+- `wta decompile`: prescan -o/-strict/-q before flag.Parse (Go flag stops at
+  first positional), verify output exists after javajive.
+- `diff.go:101`: runInspectTo 13 -> 21 args (8 new inspect flags).
+- `.gitignore`: `*.apk.src/` (smoke decompile output committed by accident).
+
+### Notes
+- javajive installed via `go build` from ~/javajive (proxy.golang.org is
+  unreachable in RU; `go install @latest` fails with i/o timeout).
+
 ## 2026-12-11 — B/C/D/E/F + fixes
 
 ### Added

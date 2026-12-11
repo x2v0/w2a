@@ -22,7 +22,9 @@ const usage = `wta — w2a CLI (Swiss knife for APK)
 Usage:
   wta build    -c wta.yaml [--json]     Build APK from config
   wta sign <apk> [--v1] [--v2] [--v3] [--v3.1 --lineage old.pem] [--v4] -ks <pem>  Sign APK (pure Go)
-  wta inspect  <apk> [--json] [--security] [--permissions] [--pii] [--trackers]\n                 [--root-detect] [--ssl-pinning] [--anti-debug] [--emulator] [--proxy] [--frida-detect] [--xposed-detect] [--resources]  Inspect\n  wta diff     <a.apk> <b.apk> [--json] [--security]  Compare two APKs
+  wta inspect  <apk> [--json] [--security] [--permissions] [--pii] [--trackers]
+               [--root-detect] [--ssl-pinning] [--anti-debug] [--emulator] [--proxy]
+               [--frida-detect] [--xposed-detect] [--resources]   Inspect APK
   wta optimize <apk> --zipalign [--16k] [--check]  Pure Go zipalign
   wta convert  <apk> --aab [-o out.aab]            Convert APK to AAB
   wta decompile <apk> [-o out] [--jadx] [--strict]   Java source (javajive pure Go / jadx)
@@ -54,6 +56,10 @@ Examples:
   wta build -c examples/01-web.yaml
   wta sign build/app.apk --v2 --v3 -ks release.pem
   wta inspect build/app.apk --security
+  wta decompile build/app.apk -o build/src        # javajive (pure Go)
+  wta decompile build/app.apk --jadx -o build/src # jadx (Java, better structure)
+  wta dex2jar build/app.apk -o build/app.jar
+  wta serve -addr 127.0.0.1:8080                  # POST /build -> APK
 
 Templates:
   Внутренние шаблоны (каркасы APK) лежат в shells/ (используются автоматически).

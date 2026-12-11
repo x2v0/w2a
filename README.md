@@ -35,51 +35,17 @@ make check          # build + go test ./... (одна команда)
 pkg install golang binutils termux-elf-cleaner apksigner openjdk-17
 ```
 
-## Требования (Termux)
-
-**Обязательно (1 строка):**
-```bash
-pkg install golang binutils termux-elf-cleaner apksigner openjdk-17
-```
-
-**Внешние инструменты** (не pure Go; `wta` вызывает их через `exec.Command`):
-
-| Tool | `pkg` | Где нужно | Fallback в `wta` |
-|---|---|---|---|
-| `objcopy` / `strip` | `binutils` | `optimize --strip debug\|all` | **нет** (ошибка + hint) |
-| `termux-elf-cleaner` | `termux-elf-cleaner` | `optimize --strip android\|all` | **нет** (ошибка + hint) |
-| `apksigner` | `apksigner` | `inspect --signature`, `verify` | `wta sign` (pure Go) — **есть** |
-| `java` | `openjdk-17` | `apksigner`, `aapt2`, `d8` (если не pure Go) | `wta sign` (pure Go) — **есть** |
-| `aapt2` / `d8` | `android-tools` | `wta build` (toolchain) | `wta optimize --zipalign` (pure Go) — **есть** |
-| `git`, `make` | `git`, `make` | CI/release | — |
-
-**Проверка:** `wta doctor` (показывает `pkg install <pkg>` для отсутствующих).
-
-**Pure Go (без внешних tools):** `wta sign` (v1/v2/v3/v3.1/v4), `wta optimize --zipalign`, `wta inspect` (кроме `--signature`), `wta diff`, `wta convert --aab`.
-
-
-**Внешние инструменты** (не pure Go; `wta` вызывает их через `exec.Command`):
-
-| Tool | `pkg` | Где нужно | Fallback в `wta` |
-|---|---|---|---|
-| `objcopy` / `strip` | `binutils` | `optimize --strip debug\|all` | **нет** (ошибка + hint) |
-| `termux-elf-cleaner` | `termux-elf-cleaner` | `optimize --strip android\|all` | **нет** (ошибка + hint) |
-| `apksigner` | `apksigner` | `inspect --signature`, `verify` | `wta sign` (pure Go) — **есть** |
-| `java` | `openjdk-17` | `apksigner`, `aapt2`, `d8` (если не pure Go) | `wta sign` (pure Go) — **есть** |
-| `aapt2` / `d8` | `android-tools` | `wta build` (toolchain) | `wta optimize --zipalign` (pure Go) — **есть** |
-| `git`, `make` | `git`, `make` | CI/release | — |
-
-**Проверка:** `wta doctor` (показывает `pkg install <pkg>` для отсутствующих).
-
-**Pure Go (без внешних tools):** `wta sign` (v1/v2/v3/v3.1/v4), `wta optimize --zipalign`, `wta inspect` (кроме `--signature`), `wta diff`, `wta convert --aab`.
-
-
 ## Команды `wta`
 
 ```bash
 wta build -c wta.yaml                    # Собрать APK
 wta sign <apk> [--v1] [--v2] [--v3] [--v4] -ks release.pem  # Pure Go signing
 wta inspect <apk> [-v] [--json] [--security]  # manifest/abis/signing/security
+wta inspect <apk> [--security] [--permissions] [--pii] [--trackers]  # + --root-detect/--ssl-pinning/--anti-debug/--emulator/--proxy/--frida-detect/--xposed-detect/--resources
+wta decompile <apk> [-o out] [--jadx]         # Java source (javajive pure Go / jadx)
+wta dex2jar <apk> -o out.jar                 # DEX -> JAR (javajive, pure Go)
+wta inspect-javajive <apk> [--no-disasm]     # Read-only JAR/DEX analysis (javajive, JSON)
+wta serve [-addr 127.0.0.1:8080] [-token X]  # HTTP API: POST /build {config: <yaml>} -> APK
 wta diff <a> <b> [--json] [--security]        # Compare (exit 1 on diff/regression)
 wta optimize <apk> --zipalign [--16k]         # Pure Go zipalign
 wta convert <apk> --aab [-o out.aab]          # APK -> AAB (Play Store)
