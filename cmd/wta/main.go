@@ -29,6 +29,7 @@ Usage:
   wta decompile <apk> [-o out] [--jadx] [--strict]   Java source (javajive pure Go / jadx)
   wta dex2jar <apk> -o out.jar                DEX -> JAR (javajive, pure Go)
   wta inspect-javajive <apk> [--no-disasm]    Read-only JAR/DEX analysis (javajive, JSON)
+  wta serve [-addr 127.0.0.1:8080] [-token <secret>]   HTTP API POST /build (stateless)
   wta init     --from-apk <apk>                    Reverse-engineer APK to wta.yaml
   wta init     -type web -name "..."               Generate starter wta.yaml
   wta validate -c wta.yaml [--explain]  Validate config only
@@ -115,6 +116,8 @@ func main() {
 		cmdVerify(os.Args[2:])
 		case "inspect-javajive":
 			cmdInspectJavajive(os.Args[2:])
+		case "serve":
+			cmdServe(os.Args[2:])
 	case "version", "-v", "--version":
 		cmdVersion(os.Args[2:])
 	case "help", "-h", "--help":
