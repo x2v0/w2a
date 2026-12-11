@@ -100,3 +100,68 @@ func BuildAAB(apkPath, aabPath string) error {
 	}
 	return nil
 }
+
+
+// BuildAABProtoManifest is like BuildAAB but writes the manifest as proto
+// XmlNode (base/manifest/AndroidManifest.xml) instead of AXML.
+// resources.arsc is still kept (session 3 will convert it to resources.pb).
+func BuildAABProtoManifest(apkPath, aabPath string) error {
+	a, err := apk.LoadAPK(apkPath)
+	if err != nil {
+		return fmt.Errorf("aab: %w", err)
+	}
+	if a.Manifest == nil {
+		return fmt.Errorf("aab: APK has no manifest")
+	}
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	add := func(name string, data []byte) error {
+		w, err := zw.CreateHeader(&zip.FileHeader{Name: name, Method: zip.Deflate})
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(data)
+		return err
+	}
+	if err := add("BundleConfig.pb", BuildBundleConfig()); err != nil {
+		return err
+	}
+	mf := AXMLToProtoXmlNode(a.Manifest)
+	if len(mf) == 0 {
+		return fmt.Errorf("aab: empty proto manifest")
+	}
+	if err := add("base/manifest/AndroidManifest.xml", mf); err != nil {
+		return err
+	}
+	for _, e := range a.Archive.Entries {
+		switch {
+		case strings.HasPrefix(e.Name, "classes") && strings.HasSuffix(e.Name, ".dex"):
+			if err := add("base/dex/"+path.Base(e.Name), e.Data); err != nil {
+				return err
+			}
+		case strings.HasPrefix(e.Name, "res/"):
+			if err := add("base/"+e.Name, e.Data); err != nil {
+				return err
+			}
+		case strings.HasPrefix(e.Name, "lib/"):
+			if err := add("base/"+e.Name, e.Data); err != nil {
+				return err
+			}
+		case strings.HasPrefix(e.Name, "assets/"):
+			if err := add("base/"+e.Name, e.Data); err != nil {
+				return err
+			}
+		case e.Name == "resources.arsc":
+			if err := add("base/resources.arsc", e.Data); err != nil {
+				return err
+			}
+		}
+	}
+	if err := add("BUNDLE-METADATA/com.android.tools.build.libraries/dependencies.pb", []byte{}); err != nil {
+		return err
+	}
+	if err := zw.Close(); err != nil {
+		return err
+	}
+	return os.WriteFile(aabPath, buf.Bytes(), 0o644)
+}
