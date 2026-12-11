@@ -17,6 +17,8 @@ type Options struct {
 	V1   bool
 	V2   bool
 	V3   bool
+	V31  bool
+	Lineage *Lineage
 }
 
 // SignFile produces a signed APK.
@@ -28,7 +30,7 @@ func SignFile(src, dst string, opts Options) error {
 	if opts.Cert == nil || opts.Key == nil {
 		return fmt.Errorf("apksig: cert and key required")
 	}
-	if !opts.V1 && !opts.V2 && !opts.V3 {
+	if !opts.V1 && !opts.V2 && !opts.V3 && !opts.V31 {
 		opts.V1 = true
 	}
 	zr, err := zip.OpenReader(src)
@@ -118,14 +120,18 @@ func SignFile(src, dst string, opts Options) error {
 		}
 		base = final
 	}
-	if opts.V3 {
+	if opts.V3 || opts.V31 {
 		// v3 is independent of v2 (different block ID 0xf05368c0).
 		// AOSP V3SchemeSigner sets minSdk=28 (P), maxSdk=0x7fffffff.
 		digest, err := computeV2Digest(base)
 		if err != nil {
 			return fmt.Errorf("apksig: v3 digest: %w", err)
 		}
-		signedData, err := buildV3SignedDataForSigning(digest, opts.Cert, opts.Key, minSdkV3, maxSdkV3)
+		var attrs []byte
+		if opts.V31 && opts.Lineage != nil {
+			attrs = opts.Lineage.ToAttr()
+		}
+		signedData, err := buildV3SignedDataForSigning(digest, opts.Cert, opts.Key, minSdkV3, maxSdkV3, attrs)
 		if err != nil {
 			return fmt.Errorf("apksig: v3 sign: %w", err)
 		}

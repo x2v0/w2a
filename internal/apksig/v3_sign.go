@@ -14,7 +14,7 @@ import (
 //	LP(digests) || LP(certs) || LE32(minSdk) || LE32(maxSdk) || LP(attrs)
 //
 // (v3 has minSdk/maxSdk between certs and attrs; v2 has a 4th LP(empty).)
-func buildV3SignedData(apkDigest []byte, certDER []byte, minSdk, maxSdk int) []byte {
+func buildV3SignedData(apkDigest []byte, certDER []byte, minSdk, maxSdk int, attrs []byte) []byte {
 	// digest record: uint32LE(sigAlg) || LP(digest).
 	digestRecord := make([]byte, 4+4+len(apkDigest))
 	digestRecord[0] = 0x03
@@ -30,8 +30,8 @@ func buildV3SignedData(apkDigest []byte, certDER []byte, minSdk, maxSdk int) []b
 	// certificates: LP(LP(certDER)).
 	certsContent := lengthPrefixed(lengthPrefixed(certDER))
 
-	// additional attributes: empty -> LP(empty) = 4 zero bytes.
-	attrsContent := lengthPrefixed([]byte{})
+	// additional attributes: LP(attrs) (or LP(empty) if no rotation).
+	attrsContent := lengthPrefixed(attrs)
 
 	// signed data layout (v3):
 	//   LP(digests) || LP(certs) || LE32(minSdk) || LE32(maxSdk) || LP(attrs)
@@ -50,8 +50,8 @@ func buildV3SignedData(apkDigest []byte, certDER []byte, minSdk, maxSdk int) []b
 // buildV3Signer assembles a v3 signer:
 //
 //	LP(signed_data) || LE32(minSdk) || LE32(maxSdk) || LP(signatures) || LP(public_key)
-func buildV3Signer(apkDigest []byte, cert *x509.Certificate, key *rsa.PrivateKey, minSdk, maxSdk int) ([]byte, error) {
-	sd := buildV3SignedData(apkDigest, cert.Raw, minSdk, maxSdk)
+func buildV3Signer(apkDigest []byte, cert *x509.Certificate, key *rsa.PrivateKey, minSdk, maxSdk int, attrs []byte) ([]byte, error) {
+	sd := buildV3SignedData(apkDigest, cert.Raw, minSdk, maxSdk, attrs)
 
 	// sign over raw sd (no 0x5a prefix — same as v2)
 	h := sha256.New()
@@ -86,8 +86,8 @@ func buildV3Signer(apkDigest []byte, cert *x509.Certificate, key *rsa.PrivateKey
 }
 
 // buildV3SignedDataForSigning returns the v3 pair value: LP(LP(signer)).
-func buildV3SignedDataForSigning(apkDigest []byte, cert *x509.Certificate, key *rsa.PrivateKey, minSdk, maxSdk int) ([]byte, error) {
-	signer, err := buildV3Signer(apkDigest, cert, key, minSdk, maxSdk)
+func buildV3SignedDataForSigning(apkDigest []byte, cert *x509.Certificate, key *rsa.PrivateKey, minSdk, maxSdk int, attrs []byte) ([]byte, error) {
+	signer, err := buildV3Signer(apkDigest, cert, key, minSdk, maxSdk, attrs)
 	if err != nil {
 		return nil, err
 	}
