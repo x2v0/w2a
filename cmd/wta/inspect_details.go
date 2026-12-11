@@ -142,6 +142,102 @@ func printTrackers(zr *zip.Reader) {
 	}
 }
 
+func printRootDetect(a *apk.APK) {
+	info := a.InspectRootDetect()
+	if len(info.Findings) == 0 {
+		fmt.Println("Root-detect: (none)")
+		return
+	}
+	fmt.Printf("Root-detect (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-20s %s\n", f.Kind, f.Evidence)
+	}
+}
+
+func printSSLPinning(a *apk.APK) {
+	info := a.InspectSSLPinning()
+	if len(info.Findings) == 0 {
+		fmt.Println("SSL-pinning: (none)")
+		return
+	}
+	fmt.Printf("SSL-pinning (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-25s %s\n", f.Kind, f.Evidence)
+	}
+}
+
+func printAntiDebug(a *apk.APK) {
+	info := a.InspectAntiDebug()
+	if len(info.Findings) == 0 {
+		fmt.Println("Anti-debug: (none)")
+		return
+	}
+	fmt.Printf("Anti-debug (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-20s %s\n", f.Kind, f.Evidence)
+	}
+}
+
+func printEmulator(a *apk.APK) {
+	info := a.InspectEmulator()
+	if len(info.Findings) == 0 {
+		fmt.Println("Emulator: (none)")
+		return
+	}
+	fmt.Printf("Emulator (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-20s %s\n", f.Kind, f.Evidence)
+	}
+}
+
+func printProxy(a *apk.APK) {
+	info := a.InspectProxy()
+	if len(info.Findings) == 0 {
+		fmt.Println("Proxy: (none)")
+		return
+	}
+	fmt.Printf("Proxy (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-20s %s\n", f.Kind, f.Evidence)
+	}
+}
+
+func printFrida(a *apk.APK) {
+	info := a.InspectFrida()
+	if len(info.Findings) == 0 {
+		fmt.Println("Frida: (none)")
+		return
+	}
+	fmt.Printf("Frida (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-20s %s\n", f.Kind, f.Evidence)
+	}
+}
+
+func printXposed(a *apk.APK) {
+	info := a.InspectXposed()
+	if len(info.Findings) == 0 {
+		fmt.Println("Xposed: (none)")
+		return
+	}
+	fmt.Printf("Xposed (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-20s %s\n", f.Kind, f.Evidence)
+	}
+}
+
+func printResources(a *apk.APK) {
+	t, err := a.LoadResources()
+	if err != nil || t == nil {
+		fmt.Println("Resources: (none)")
+		return
+	}
+	fmt.Printf("Resources: %d package(s), %d global strings\n", len(t.Packages), func() int { if t.GlobalPool != nil { return len(t.GlobalPool.Strings) }; return 0 }())
+	for _, p := range t.Packages {
+		fmt.Printf("  package %s (%d types)\n", p.Name, len(p.Types))
+	}
+}
+
 func printSignature(apkPath string) {
 	cmd := exec.Command("apksigner", "verify", "--print-certs", apkPath)
 	out, err := cmd.CombinedOutput()
