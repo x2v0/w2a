@@ -17,37 +17,31 @@ import (
 	"github.com/x2v0/w2a/go/internal/config"
 )
 
-const usage = `wta — w2a CLI
+const usage = `wta — w2a CLI (Swiss knife for APK)
 
 Usage:
-  wta build    -c wta.yaml [--template builtin:minimal]  Build APK (builtin:minimal|webview)
-  wta sign <apk>                         Sign APK (apksigner wrapper)
-  wta optimize <apk> [--zipalign] [--16k] [--check] [-o out.apk]  Pure-Go zipalign
-  wta convert <apk> --aab [-o out.aab] [--unsafe]  APK -> AAB (MVP, not for Play)
-  wta validate -c wta.yaml               Validate config only
-  wta inspect  <apk> [-v] [--json] [--diff <apk2>]   Inspect APK / diff two
-  wta inspect  <apk> --security          Security findings (debuggable, cleartext, ...)
-  wta diff     <a.apk> <b.apk> [--json] [--ignore p1,p2]  Compare two APKs
-  wta dump-manifest <apk>                Print decoded AndroidManifest.xml
-  wta baseline <save|compare|list> ...   Snapshot / diff against baseline
-  wta strings  <apk> [--json]            Print decoded strings.xml
-  wta types                              List supported app types
+  wta build    -c wta.yaml [--json]     Build APK from config
+  wta sign <apk> [--v1] [--v2] [--v3] [--v4] -ks <pem>  Sign APK (pure Go, no JDK)
+  wta inspect  <apk> [-v] [--json] [--security]  Inspect built APK
+  wta diff     <a.apk> <b.apk> [--json] [--security]  Compare two APKs
+  wta optimize <apk> --zipalign [--16k] [--check]  Pure Go zipalign
+  wta convert  <apk> --aab [-o out.aab]            Convert APK to AAB
+  wta init     --from-apk <apk>                    Reverse-engineer APK to wta.yaml
+  wta init     -type web -name "..."               Generate starter wta.yaml
+  wta validate -c wta.yaml [--explain]  Validate config only
+  wta dump-manifest <apk>               Print decoded AndroidManifest.xml
+  wta baseline <save|compare|list> ...  Snapshot / diff against baseline
+  wta strings  <apk> [--json]           Print decoded strings.xml
+  wta types                             List supported app types
   wta test     <dir> [--json] [--filter <s>] [--list]  Build/list *.yaml
-  wta submissions [--check] [--offline]      Regenerate modules/submissions.json
-  wta modules                              Validate modules/ catalog
-  wta musl     [--ndk <path>] [--abis a,b]  Build musl libs via NDK
-  wta init     -type <name> -name "..."  Generate starter wta.yaml (--list to see types)
-  wta init     --from-apk <apk>          Reverse-engineer APK into wta.yaml
-  wta version                            Print version
-  wta doctor                             Check environment (SDK, tools)
-  wta verify   <apk>                     Verify APK signature
+  wta version                           Print version
+  wta doctor                            Check environment (SDK, tools)
+  wta verify   <apk>                    Verify APK signature
 
 Examples:
-  wta diff   build/v1.apk build/v2.apk
   wta build -c examples/01-web.yaml
-  wta build -c examples/04-go.yaml
-  wta build -c examples/x2v0-lab/wta.yaml
-  wta init -type custom -name "My App" -package com.me.app > wta.yaml
+  wta sign build/app.apk --v2 --v3 -ks release.pem
+  wta inspect build/app.apk --security
 
 Templates:
   Внутренние шаблоны (каркасы APK) лежат в shells/ (используются автоматически).
