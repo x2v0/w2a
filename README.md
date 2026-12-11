@@ -81,6 +81,7 @@ wta inspect <apk> [--security] [--permissions] [--pii] [--trackers]  # + --root-
 wta jimage2jar <lib/modules> -o out.jar     # JDK 9+ .jimage -> JAR (javajive, pure Go)
 wta inspect-class <file.class>              # .class metadata (javajive, pure Go)
 wta serial <tojson|fromjson> <file|->       # Java ObjectStream <-> JSON (javajive)
+wta inspect <apk> --bridge/--bridge-risk/--file-provider/--sanitizer  # static JS-bridge audit (dex)
 wta optimize <apk> --split abi|density|dex  # Split APK (writes <apk>-<part>.apk)
 wta convert <apk> --apks [-o out.apks]      # Split APKs + empty toc.pb (MVP)
 wta serve [-addr 127.0.0.1:8080] [-token X] # HTTP API POST /build -> APK

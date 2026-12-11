@@ -27,6 +27,10 @@ func cmdInspect(args []string) {
 	showCertChain := fs.Bool("cert-chain", false, "show full cert chain (SHA-256, DN, expiry) via apksigner")
 	showNative := fs.Bool("native", false, "show native .so (ELF class/machine/type/static, PT_LOAD)")
 	showDexClasses := fs.Bool("dex-classes", false, "list DEX classes (javajive inspect; requires javajive)")
+	showBridge := fs.Bool("bridge", false, "detect JS-bridge (addJavascriptInterface/postEvent/resolveShare)")
+	showBridgeRisk := fs.Bool("bridge-risk", false, "detect dangerous bridge methods (exec/readFile/getClipboard/FileOutputStream)")
+	showFileProvider := fs.Bool("file-provider", false, "detect FileProvider + FLAG_GRANT_READ_URI_PERMISSION + getCacheDir")
+	showSanitizer := fs.Bool("sanitizer", false, "detect path sanitizers (getCanonicalPath/normalize/..)")
 	showSecurity := fs.Bool("security", false, "show security findings (debuggable, cleartext, exported, allowBackup)")
 	showPII := fs.Bool("pii", false, "scan assets/res for PII (email, phone, AWS/Google keys, tokens)")
 	showTrackers := fs.Bool("trackers", false, "detect analytics/ads/crash/push SDKs in DEX")
@@ -78,7 +82,7 @@ func cmdInspect(args []string) {
 		return
 	}
 
-	if err := runInspect(path, *verbose, *asJSON, *showTree, *showSize, *showAssets, *showLibs, *showPerms, *showSig, *showSecurity, *showPII, *showTrackers, *showRootDetect, *showSSLPinning, *showAntiDebug, *showEmulator, *showProxy, *showFrida, *showXposed, *showResources, *showCertChain, *showNative, *showDexClasses); err != nil {
+	if err := runInspect(path, *verbose, *asJSON, *showTree, *showSize, *showAssets, *showLibs, *showPerms, *showSig, *showSecurity, *showPII, *showTrackers, *showRootDetect, *showSSLPinning, *showAntiDebug, *showEmulator, *showProxy, *showFrida, *showXposed, *showResources, *showCertChain, *showNative, *showDexClasses, *showBridge, *showBridgeRisk, *showFileProvider, *showSanitizer); err != nil {
 		die(err)
 	}
 }
@@ -121,11 +125,11 @@ func runInspectDiff(leftPath, rightPath string, asJSON bool) (bool, error) {
 }
 
 // runInspect is the CLI entry point (writes to os.Stdout).
-func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources, showCertChain, showNative, showDexClasses bool) error {
-	return runInspectTo(os.Stdout, path, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources, showCertChain, showNative, showDexClasses)
+func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources, showCertChain, showNative, showDexClasses, showBridge, showBridgeRisk, showFileProvider, showSanitizer bool) error {
+	return runInspectTo(os.Stdout, path, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources, showCertChain, showNative, showDexClasses, showBridge, showBridgeRisk, showFileProvider, showSanitizer)
 }
 
-func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources, showCertChain, showNative, showDexClasses bool) error {
+func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers, showRootDetect, showSSLPinning, showAntiDebug, showEmulator, showProxy, showFrida, showXposed, showResources, showCertChain, showNative, showDexClasses, showBridge, showBridgeRisk, showFileProvider, showSanitizer bool) error {
 	a, err := apk.LoadAPK(path)
 	if err != nil {
 		return err
@@ -155,7 +159,7 @@ func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize,
 		return nil
 	}
 
-	if showAssets || showLibs || showPerms || showSig || showSecurity || showPII || showCertChain || showNative || showDexClasses || showRootDetect || showSSLPinning || showAntiDebug || showEmulator || showProxy || showFrida || showXposed || showResources || showTrackers {
+	if showAssets || showLibs || showPerms || showSig || showSecurity || showPII || showBridge || showBridgeRisk || showFileProvider || showSanitizer || showCertChain || showNative || showDexClasses || showRootDetect || showSSLPinning || showAntiDebug || showEmulator || showProxy || showFrida || showXposed || showResources || showTrackers {
 		first := true
 		sep := func() {
 			if !first {
@@ -234,6 +238,22 @@ func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize,
 		if showDexClasses {
 			sep()
 			printDexClasses(path)
+		}
+		if showBridge {
+			sep()
+			printBridge(&zr.Reader)
+		}
+		if showBridgeRisk {
+			sep()
+			printBridgeRisk(&zr.Reader)
+		}
+		if showFileProvider {
+			sep()
+			printFileProvider(&zr.Reader)
+		}
+		if showSanitizer {
+			sep()
+			printSanitizer(&zr.Reader)
 		}
 		return nil
 	}

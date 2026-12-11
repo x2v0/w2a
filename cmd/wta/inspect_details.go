@@ -316,6 +316,54 @@ func printDexClasses(apkPath string) {
 	fmt.Printf("DEX classes: keys=%v (see `wta inspect-javajive %s` for full JSON)\n", keysOf(doc), apkPath)
 }
 
+func printBridge(zr *zip.Reader) {
+	info := apk.InspectBridge(zr)
+	if len(info.Findings) == 0 {
+		fmt.Println("Bridge: (none)")
+		return
+	}
+	fmt.Printf("Bridge (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-30s %s\n", f.Kind, f.Evidence)
+	}
+}
+
+func printBridgeRisk(zr *zip.Reader) {
+	info := apk.InspectBridgeRisk(zr)
+	if len(info.Findings) == 0 {
+		fmt.Println("Bridge-risk: (none)")
+		return
+	}
+	fmt.Printf("Bridge-risk (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-30s %s\n", f.Kind, f.Evidence)
+	}
+}
+
+func printFileProvider(zr *zip.Reader) {
+	info := apk.InspectFileProvider(zr)
+	if len(info.Findings) == 0 {
+		fmt.Println("FileProvider: (none)")
+		return
+	}
+	fmt.Printf("FileProvider (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-40s %s\n", f.Kind, f.Evidence)
+	}
+}
+
+func printSanitizer(zr *zip.Reader) {
+	info := apk.InspectSanitizer(zr)
+	if len(info.Findings) == 0 {
+		fmt.Println("Sanitizer: (none)")
+		return
+	}
+	fmt.Printf("Sanitizer (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-30s %s\n", f.Kind, f.Evidence)
+	}
+}
+
 func keysOf(m map[string]interface{}) []string {
 	ks := make([]string, 0, len(m))
 	for k := range m {

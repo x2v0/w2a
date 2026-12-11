@@ -33,6 +33,9 @@
 
 ## External tools (Termux)
 
+## bridge:file-share (future, goshell/deepsick)
+FileProvider + FLAG_GRANT_READ_URI_PERMISSION + filename sanitizer. Not for wta (static); goshell/deepsick plugin.
+
 **Не pure Go, `wta` вызывает через `exec.Command`:**
 
 | Tool | `pkg` | Где | Fallback |
