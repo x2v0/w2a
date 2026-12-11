@@ -26,6 +26,7 @@ Usage:
   wta convert <apk> --aab [-o out.aab] [--unsafe]  APK -> AAB (MVP, not for Play)
   wta validate -c wta.yaml               Validate config only
   wta inspect  <apk> [-v] [--json] [--diff <apk2>]   Inspect APK / diff two
+  wta inspect  <apk> --security          Security findings (debuggable, cleartext, ...)
   wta diff     <a.apk> <b.apk> [--json] [--ignore p1,p2]  Compare two APKs
   wta dump-manifest <apk>                Print decoded AndroidManifest.xml
   wta baseline <save|compare|list> ...   Snapshot / diff against baseline

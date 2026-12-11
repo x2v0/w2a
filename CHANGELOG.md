@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-12-11 — B/C/D/E/F + fixes
+
+### Added
+- `wta inspect --security` — debuggable, usesCleartextTraffic, allowBackup,
+  backupAgent, fullBackupContent, networkSecurityConfig, exported components,
+  minSdk<21 / targetSdk<33. Human-readable findings + JSON.
+- `wta diff --security` — Hipp gate: exit 1 only on a security regression
+  (debuggable/cleartext/allowBackup/lowTargetSdk/lowMinSdk: false->true;
+  exportedComponents: new component). Improvements do not fail.
+- `wta optimize <apk> --zipalign [--16k] [--check] [-o out.apk]` — pure Go
+  zipalign (1:1 AOSP zipalign -c/align). Reads central directory (local header
+  csize may be 0 with data descriptor). APK Signing Block dropped; re-sign with
+  `wta-signapk --v2`.
+- `wta convert <apk> --aab [-o out.aab] [--unsafe]` — APK -> AAB. Default:
+  proto manifest (XmlNode) + `base/resources.pb` (ResourceTable) +
+  `BundleConfig.pb` + `base/dex/` + `base/res/` + `BUNDLE-METADATA/`.
+  `--unsafe`: AXML manifest + resources.arsc (not for Play).
+- `wta init --from-apk <apk>` — reverse-engineer APK into a starter `wta.yaml`
+  (package, versionCode, versionName, min/targetSdk, type, assets/jniLibs).
+
+### Fixed
+- `internal/v4/sign.go`: SignV4 writes `lp(tree)` (AOSP V4SchemeVerifier
+  reads the verity tree as LP-prefixed bytes).
+- `internal/v4/sign_test.go`: TestSignV4_Hipp uses `t.TempDir()` (stale
+  `.idsig` in `~/tmp` caused NegativeArraySizeException).
+- `cmd/wta/convert.go`: `--unsafe` default false (proto is the default),
+  `-o` prescanned (Go flag stops at first positional).
+
 ## 2026-12-10 — diff --security (Hipp gate)
 
 ### Added

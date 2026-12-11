@@ -21,6 +21,8 @@
 
 ### Inspect / diff / baseline
 - `wta inspect <apk> [-v] [--json]` — manifest/abis/signing/alignment/elf/dex/zipBombs/icon.
+- `wta inspect <apk> --security` — security findings (debuggable, cleartext, exported, allowBackup, targetSdk<33).
+- `wta diff <a> <b> --security` — Hipp gate: exit 1 only on security regression.
 - `wta inspect --diff <apk2>` — сравнить два APK (exit 1).
 - `wta diff <a.apk> <b.apk> [--json] [--ignore p1,p2]` — field-by-field (exit 1).
 - `wta baseline save <apk> --out b.json` — snapshot.
@@ -28,10 +30,13 @@
 - `wta baseline list` — список baseline.
 - `wta dump-manifest <apk>` — AXML → XML.
 - `wta strings <apk> [--json]` — resources.arsc strings.
+- `wta optimize <apk> --zipalign [--16k] [--check] [-o out.apk]` — pure Go zipalign.
+- `wta convert <apk> --aab [-o out.aab] [--unsafe]` — APK → AAB (proto manifest + resources.pb).
 
 ### Validate / init / test
 - `wta validate -c wta.yaml [--json] [--explain]` — 10 проверок + hints.
 - `wta init -type <name> [-name -package -url] [--list] [--template <name>]` — шаблон `wta.yaml` (11 типов).
+- `wta init --from-apk <apk>` — reverse-engineer APK into `wta.yaml`.
 - `wta test <dir> [--json] [--filter <s>] [--list]` — прогон всех `*.yaml`.
 - `wta types` — список supported types.
 

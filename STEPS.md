@@ -8,10 +8,10 @@
 | **2** | `wta sign --v3.1` | v3.1 (rotation + lineage) | ⭐⭐⭐⭐ | ⏳ |
 | **3** | `wta sign --v4` | v4 (`.idsig`, Android 11+) | ⭐⭐ | ✅ (Hipp closed, `ExtractV3ApkDigest`) |
 | **4** | `wta inspect --security` | security scan (debuggable, cleartext, exported, allowBackup) | ⭐⭐ | ✅ |
-| **5** | `wta optimize --zipalign` | zipalign (4 / 16K) | ⭐ | ⏳ |
+| **5** | `wta optimize --zipalign` | zipalign (4 / 16K) | ⭐ | ✅ |
 | **6** | `wta diff --security` | Hipp-style (exit 1 если security ухудшился) | ⭐ | ✅ |
-| **7** | `wta convert --aab` | APK → AAB (Play Store) | ⭐⭐⭐ | ⏳ |
-| **8** | `wta init --from-apk` | обратная инженерия APK → `wta.yaml` | ⭐⭐⭐ | ⏳ |
+| **7** | `wta convert --aab` | APK → AAB (Play Store) | ⭐⭐⭐ | ✅ MVP (proto manifest + resources.pb) |
+| **8** | `wta init --from-apk` | обратная инженерия APK → `wta.yaml` | ⭐⭐⭐ | ✅ |
 
 
 ## 🚀 Next steps (new session)
@@ -22,10 +22,10 @@
 2. **`make check`** — **убедиться**, **что** **PASS**.
 3. ~~**A.** **v4 Hipp**~~ — ✅ **закрыто** (`ExtractV3ApkDigest`, 1:1 AOSP).
 4. ~~**B.** **`wta inspect --security`**~~ — ✅ **закрыто** (`InspectSecurity`, `--security`, JSON).
-5. **C.** **`wta optimize --zipalign`** — **⭐**, **1** **сессия**: **`zipalign`** 4/16K (**свой** **Go** **или** **внешний**).
+5. ~~**C.** **`wta optimize --zipalign`**~~ — ✅ **закрыто** (`Zipalign`, `InspectAlignmentOffset`, pure Go).
 6. ~~**D.** **`wta diff --security`**~~ — ✅ **закрыто** (`securityRegression`, `filterSecurity`, Hipp-тесты).
-7. **E.** **`wta convert --aab`** — **⭐⭐⭐**, **сложно** (**BundleTool**).
-8. **F.** **`wta init --from-apk`** — **⭐⭐⭐**, **сложно** (**AXML/ARSC** → **YAML**).
+7. ~~**E.** **`wta convert --aab`**~~ — ✅ **MVP** (`BundleConfig.pb` + proto XmlNode + `resources.pb`; `bundletool`-Hipp — ⏳).
+8. ~~**F.** **`wta init --from-apk`**~~ — ✅ **закрыто** (`initFromAPK`, yaml.Marshal).
 
 **Принципы** (#18):
 - **`internal/verity`** — **общий** **примитив** (**`inspect --verity`**).

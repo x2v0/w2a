@@ -34,6 +34,11 @@ make check          # build + go test ./... (одна команда)
 wta build -c wta.yaml                    # Собрать APK
 wta sign <apk> [--v2]                    # Подписать (apksigner CLI)
 wta inspect <apk> [--json] [--diff <apk2>]  # manifest/abis/signing/alignment/elf/dex
+wta inspect <apk> --security              # security findings (debuggable, cleartext, exported, allowBackup, targetSdk)
+wta diff <a> <b> --security               # Hipp gate: exit 1 only on security regression
+wta optimize <apk> --zipalign [--16k] [--check]  # pure Go zipalign (4K/16K, no build-tools)
+wta convert <apk> --aab [-o out.aab] [--unsafe]  # APK -> AAB (proto manifest + resources.pb)
+wta init --from-apk <apk>                 # reverse-engineer APK into wta.yaml
 wta diff <a.apk> <b.apk> [--ignore p1,p2]  # Сравнить (exit 1 на diff)
 wta dump-manifest <apk>                  # AXML → XML
 wta baseline save|compare|list ...        # Snapshot + регрессия
