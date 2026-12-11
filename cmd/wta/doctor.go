@@ -119,6 +119,34 @@ func runDoctorChecks() []doctorCheck {
 		c = append(c, doctorCheck{"adb", "info", "not found", "optional — pkg install android-tools"})
 	}
 
+	// 6b. objcopy (binutils) — optimize --strip debug|all
+	if path, err := exec.LookPath("objcopy"); err == nil {
+		c = append(c, doctorCheck{"objcopy", "ok", path, ""})
+	} else {
+		c = append(c, doctorCheck{"objcopy", "warn", "not found", "optimize --strip debug|all: pkg install binutils"})
+	}
+
+	// 6c. termux-elf-cleaner — optimize --strip android|all
+	if path, err := exec.LookPath("termux-elf-cleaner"); err == nil {
+		c = append(c, doctorCheck{"elf-cleaner", "ok", path, ""})
+	} else {
+		c = append(c, doctorCheck{"elf-cleaner", "warn", "not found", "optimize --strip android|all: pkg install termux-elf-cleaner"})
+	}
+
+	// 6b. objcopy (binutils) — optimize --strip debug|all
+	if path, err := exec.LookPath("objcopy"); err == nil {
+		c = append(c, doctorCheck{"objcopy", "ok", path, ""})
+	} else {
+		c = append(c, doctorCheck{"objcopy", "warn", "not found", "optimize --strip debug|all: pkg install binutils"})
+	}
+
+	// 6c. termux-elf-cleaner — optimize --strip android|all
+	if path, err := exec.LookPath("termux-elf-cleaner"); err == nil {
+		c = append(c, doctorCheck{"elf-cleaner", "ok", path, ""})
+	} else {
+		c = append(c, doctorCheck{"elf-cleaner", "warn", "not found", "optimize --strip android|all: pkg install termux-elf-cleaner"})
+	}
+
 	// 7. targets
 	var impl, stub []string
 	allTypes := []string{"web", "html", "frontend", "go", "gallery", "image", "video", "multiweb", "nodejs", "python"}

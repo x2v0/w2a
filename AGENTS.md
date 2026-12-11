@@ -31,6 +31,38 @@
 **Правило:** после `runInspectTo`/`SignFile`/любой экспортируемой сигнатуры —
 `go vet ./... && go test ./... && make check`.
 
+## External tools (Termux)
+
+**Не pure Go, `wta` вызывает через `exec.Command`:**
+
+| Tool | `pkg` | Где | Fallback |
+|---|---|---|---|
+| `objcopy` / `strip` | `binutils` | `optimize --strip debug\|all` | нет (hint) |
+| `termux-elf-cleaner` | `termux-elf-cleaner` | `optimize --strip android\|all` | нет (hint) |
+| `apksigner` | `apksigner` | `inspect --signature`, `verify` | `wta sign` (pure Go) |
+| `java` | `openjdk-17` | `apksigner`, `aapt2`, `d8` | `wta sign` (pure Go) |
+
+**Проверка:** `wta doctor` → `pkg install <pkg>` для отсутствующих.
+**Установка одной строкой:** `pkg install binutils termux-elf-cleaner apksigner openjdk-17`.
+
+**Правило для агента:** перед `exec.Command(name, ...)` — `exec.LookPath(name)`, при отсутствии — **hint** `pkg install <pkg>` (не generic error). #13 — расширять, не заменять.
+
+## External tools (Termux)
+
+**Не pure Go, `wta` вызывает через `exec.Command`:**
+
+| Tool | `pkg` | Где | Fallback |
+|---|---|---|---|
+| `objcopy` / `strip` | `binutils` | `optimize --strip debug\|all` | нет (hint) |
+| `termux-elf-cleaner` | `termux-elf-cleaner` | `optimize --strip android\|all` | нет (hint) |
+| `apksigner` | `apksigner` | `inspect --signature`, `verify` | `wta sign` (pure Go) |
+| `java` | `openjdk-17` | `apksigner`, `aapt2`, `d8` | `wta sign` (pure Go) |
+
+**Проверка:** `wta doctor` → `pkg install <pkg>` для отсутствующих.
+**Установка одной строкой:** `pkg install binutils termux-elf-cleaner apksigner openjdk-17`.
+
+**Правило для агента:** перед `exec.Command(name, ...)` — `exec.LookPath(name)`, при отсутствии — **hint** `pkg install <pkg>` (не generic error). #13 — расширять, не заменять.
+
 ## Триггеры (Skills)
 - **Правка `internal/apksig/`** → **`read_skill("apksig-v2")`** (1:1 порт Java → Go).
 - **Новый `MCP`-инструмент** → **`read_skill("mcp-tool")`** (схема, `inputSchema`, ошибки).

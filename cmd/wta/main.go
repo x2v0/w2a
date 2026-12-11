@@ -38,6 +38,15 @@ Usage:
   wta doctor                            Check environment (SDK, tools)
   wta verify   <apk>                    Verify APK signature
 
+External tools (optional; pure Go fallback: sign, zipalign, convert, inspect):
+  pkg install binutils termux-elf-cleaner apksigner openjdk-17
+  - objcopy/strip    (binutils)          optimize --strip debug|all
+  - termux-elf-cleaner                   optimize --strip android|all
+  - apksigner        (apksigner)         inspect --signature, verify
+  - java             (openjdk-17)        apksigner/aapt2/d8 (if not pure Go)
+  Run wta doctor to see which tools are missing.
+
+
 Examples:
   wta build -c examples/01-web.yaml
   wta sign build/app.apk --v2 --v3 -ks release.pem

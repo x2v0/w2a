@@ -28,6 +28,52 @@ make check          # build + go test ./... (одна команда)
 ./bin/wta sign build/app.apk --v1 --v2 --v3 --v4 -ks release.pem -o build/app-signed.apk
 ```
 
+## Требования (Termux)
+
+**Обязательно (1 строка):**
+```bash
+pkg install golang binutils termux-elf-cleaner apksigner openjdk-17
+```
+
+## Требования (Termux)
+
+**Обязательно (1 строка):**
+```bash
+pkg install golang binutils termux-elf-cleaner apksigner openjdk-17
+```
+
+**Внешние инструменты** (не pure Go; `wta` вызывает их через `exec.Command`):
+
+| Tool | `pkg` | Где нужно | Fallback в `wta` |
+|---|---|---|---|
+| `objcopy` / `strip` | `binutils` | `optimize --strip debug\|all` | **нет** (ошибка + hint) |
+| `termux-elf-cleaner` | `termux-elf-cleaner` | `optimize --strip android\|all` | **нет** (ошибка + hint) |
+| `apksigner` | `apksigner` | `inspect --signature`, `verify` | `wta sign` (pure Go) — **есть** |
+| `java` | `openjdk-17` | `apksigner`, `aapt2`, `d8` (если не pure Go) | `wta sign` (pure Go) — **есть** |
+| `aapt2` / `d8` | `android-tools` | `wta build` (toolchain) | `wta optimize --zipalign` (pure Go) — **есть** |
+| `git`, `make` | `git`, `make` | CI/release | — |
+
+**Проверка:** `wta doctor` (показывает `pkg install <pkg>` для отсутствующих).
+
+**Pure Go (без внешних tools):** `wta sign` (v1/v2/v3/v3.1/v4), `wta optimize --zipalign`, `wta inspect` (кроме `--signature`), `wta diff`, `wta convert --aab`.
+
+
+**Внешние инструменты** (не pure Go; `wta` вызывает их через `exec.Command`):
+
+| Tool | `pkg` | Где нужно | Fallback в `wta` |
+|---|---|---|---|
+| `objcopy` / `strip` | `binutils` | `optimize --strip debug\|all` | **нет** (ошибка + hint) |
+| `termux-elf-cleaner` | `termux-elf-cleaner` | `optimize --strip android\|all` | **нет** (ошибка + hint) |
+| `apksigner` | `apksigner` | `inspect --signature`, `verify` | `wta sign` (pure Go) — **есть** |
+| `java` | `openjdk-17` | `apksigner`, `aapt2`, `d8` (если не pure Go) | `wta sign` (pure Go) — **есть** |
+| `aapt2` / `d8` | `android-tools` | `wta build` (toolchain) | `wta optimize --zipalign` (pure Go) — **есть** |
+| `git`, `make` | `git`, `make` | CI/release | — |
+
+**Проверка:** `wta doctor` (показывает `pkg install <pkg>` для отсутствующих).
+
+**Pure Go (без внешних tools):** `wta sign` (v1/v2/v3/v3.1/v4), `wta optimize --zipalign`, `wta inspect` (кроме `--signature`), `wta diff`, `wta convert --aab`.
+
+
 ## Команды `wta`
 
 ```bash
