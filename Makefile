@@ -4,6 +4,7 @@
 
 GO      ?= go
 BIN_DIR ?= bin
+CMDS    ?= wta
 
 # Examples repo (wta.yaml + fixtures), outside this tool repo.
 # Override: make test-all WTA_EXAMPLES=~/path
