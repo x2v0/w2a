@@ -13,11 +13,13 @@ func cmdOptimize(args []string) {
 	// Prescan bool flags (Go flag stops at first positional).
 	args, zipalignOn := extractBoolFlag(args, "zipalign")
 	args, stripOn := extractStringFlag(args, "strip")
+	args, splitOn := extractStringFlag(args, "split")
 	args, checkOn := extractBoolFlag(args, "check")
 	args, page16kOn := extractBoolFlag(args, "16k")
 	fs := flag.NewFlagSet("optimize", flag.ExitOnError)
 	zipalign := fs.Bool("zipalign", zipalignOn, "rebuild APK with .so/resources.arsc data offsets aligned")
 	strip := fs.String("strip", stripOn, "strip .so: debug|android|all (objcopy / termux-elf-cleaner)")
+	split := fs.String("split", splitOn, "split APK: abi|density|dex (writes <apk>-<part>.apk)")
 	page16k := fs.Bool("16k", page16kOn, "use 16 KB page size (Android 15+); implies --zipalign")
 	check := fs.Bool("check", checkOn, "only check alignment (exit 1 if not aligned)")
 	out := fs.String("o", "", "output APK (default: overwrite input)")
@@ -27,6 +29,7 @@ func cmdOptimize(args []string) {
 		fmt.Fprintf(os.Stderr, "  --16k       pageSize=16384 (Android 15+, 16 KB pages)\n")
 		fmt.Fprintf(os.Stderr, "  --check     only check (Hipp: exit 1 if not aligned)\n")
 		fmt.Fprintf(os.Stderr, "  --strip M   strip .so: debug|android|all\n")
+		fmt.Fprintf(os.Stderr, "  --split M   split APK: abi|density|dex\n")
 		fmt.Fprintf(os.Stderr, "  -o <path>   output APK (default: overwrite input; caller re-signs)\n")
 		fs.PrintDefaults()
 	}
@@ -36,6 +39,10 @@ func cmdOptimize(args []string) {
 		os.Exit(2)
 	}
 	input := fs.Arg(0)
+	if *split != "" {
+		doSplit(input, apk.SplitMode(*split))
+		return
+	}
 	if *strip != "" {
 		doStrip(input, *out, apk.StripMode(*strip))
 		return
@@ -169,4 +176,25 @@ func extractStringFlag(args []string, name string) ([]string, string) {
 		out = append(out, a)
 	}
 	return out, val
+}
+
+// doSplit splits an APK by ABI/density/DEX and writes <apk>-<part>.apk files.
+func doSplit(input string, mode apk.SplitMode) {
+	src, err := os.ReadFile(input)
+	if err != nil {
+		die(err)
+	}
+	parts, err := apk.SplitAPK(src, mode)
+	if err != nil {
+		die(fmt.Errorf("split: %w", err))
+	}
+	base := strings.TrimSuffix(input, ".apk")
+	for _, p := range parts {
+		out := base + "-" + p.Suffix + ".apk"
+		if err := os.WriteFile(out, p.Data, 0o644); err != nil {
+			die(err)
+		}
+		fmt.Printf("split: wrote %s (%d bytes, %s)\n", out, len(p.Data), p.Suffix)
+	}
+	fmt.Printf("split: %d part(s) from %s (mode=%s)\n", len(parts), input, mode)
 }
