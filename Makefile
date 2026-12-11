@@ -65,11 +65,14 @@ apk: build
 # ─── Release (git tag + gh release) ───
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 release: apk
-	@git tag -f v$(VERSION) 2>/dev/null || true
-	@sha256sum $(BIN_DIR)/wta.apk > $(BIN_DIR)/wta.apk.sha256
-	@gh release create v$(VERSION) $(BIN_DIR)/wta.apk $(BIN_DIR)/wta.apk.sha256 \
-		--title "v$(VERSION)" --notes "wta CLI (Go, 100% Termux). wta.apk is a zip, not Android." \
-		--latest 2>&1 || gh release upload v$(VERSION) $(BIN_DIR)/wta.apk $(BIN_DIR)/wta.apk.sha256 --clobber
-	@echo "[OK] release v$(VERSION) (wta.apk + sha256)"
+	@V=$(VERSION); \
+	  case "$$V" in v*) ;; *) V="v$$V" ;; esac; \
+	  git tag -f $$V 2>/dev/null || true; \
+	  git push origin $$V 2>&1 || true; \
+	  sha256sum $(BIN_DIR)/wta.apk > $(BIN_DIR)/wta.apk.sha256; \
+	  gh release create $$V $(BIN_DIR)/wta.apk $(BIN_DIR)/wta.apk.sha256 \
+	    --title "$$V" --notes "wta CLI (Go, 100% Termux). wta.apk is a zip, not Android." \
+	    --latest 2>&1 || gh release upload $$V $(BIN_DIR)/wta.apk $(BIN_DIR)/wta.apk.sha256 --clobber; \
+	  echo "[OK] release $$V (wta.apk + sha256)"
 
 .PHONY: apk release
