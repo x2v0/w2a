@@ -26,6 +26,7 @@ func cmdInspect(args []string) {
 	showSig := fs.Bool("signature", false, "show APK signature (apksigner)")
 	showSecurity := fs.Bool("security", false, "show security findings (debuggable, cleartext, exported, allowBackup)")
 	showPII := fs.Bool("pii", false, "scan assets/res for PII (email, phone, AWS/Google keys, tokens)")
+	showTrackers := fs.Bool("trackers", false, "detect analytics/ads/crash/push SDKs in DEX")
 	args, diffVal, _ := prescanFlag(args, "diff")
 	fs.Usage = func() {
 		fmt.Fprintf(os.Stderr, "Usage: wta inspect [flags] <apk>\n\n")
@@ -66,7 +67,7 @@ func cmdInspect(args []string) {
 		return
 	}
 
-	if err := runInspect(path, *verbose, *asJSON, *showTree, *showSize, *showAssets, *showLibs, *showPerms, *showSig, *showSecurity, *showPII); err != nil {
+	if err := runInspect(path, *verbose, *asJSON, *showTree, *showSize, *showAssets, *showLibs, *showPerms, *showSig, *showSecurity, *showPII, *showTrackers); err != nil {
 		die(err)
 	}
 }
@@ -109,11 +110,11 @@ func runInspectDiff(leftPath, rightPath string, asJSON bool) (bool, error) {
 }
 
 // runInspect is the CLI entry point (writes to os.Stdout).
-func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII bool) error {
-	return runInspectTo(os.Stdout, path, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII)
+func runInspect(path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers bool) error {
+	return runInspectTo(os.Stdout, path, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers)
 }
 
-func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII bool) error {
+func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize, showAssets, showLibs, showPerms, showSig, showSecurity, showPII, showTrackers bool) error {
 	a, err := apk.LoadAPK(path)
 	if err != nil {
 		return err
@@ -143,7 +144,7 @@ func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize,
 		return nil
 	}
 
-	if showAssets || showLibs || showPerms || showSig || showSecurity || showPII {
+	if showAssets || showLibs || showPerms || showSig || showSecurity || showPII || showTrackers {
 		first := true
 		sep := func() {
 			if !first {
@@ -174,6 +175,10 @@ func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize,
 		if showPII {
 			sep()
 			printPII(a)
+		}
+		if showTrackers {
+			sep()
+			printTrackers(&zr.Reader)
 		}
 		return nil
 	}
@@ -264,6 +269,7 @@ func runInspectTo(w io.Writer, path string, verbose, asJSON, showTree, showSize,
 			"security":    a.InspectSecurity(),
 			"permissions": a.InspectPermissions(),
 			"pii":         a.InspectPII(),
+			"trackers":    apk.InspectTrackers(&zr.Reader),
 			"alignment":   alignment,
 			"elf":         elfInfo,
 			"dex":         dexInfo,

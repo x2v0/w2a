@@ -22,7 +22,7 @@ const usage = `wta — w2a CLI (Swiss knife for APK)
 Usage:
   wta build    -c wta.yaml [--json]     Build APK from config
   wta sign <apk> [--v1] [--v2] [--v3] [--v3.1 --lineage old.pem] [--v4] -ks <pem>  Sign APK (pure Go)
-  wta inspect  <apk> [-v] [--json] [--security] [--permissions] [--pii]  Inspect built APK
+  wta inspect  <apk> [-v] [--json] [--security] [--permissions] [--pii] [--trackers]  Inspect built APK
   wta diff     <a.apk> <b.apk> [--json] [--security]  Compare two APKs
   wta optimize <apk> --zipalign [--16k] [--check]  Pure Go zipalign
   wta convert  <apk> --aab [-o out.aab]            Convert APK to AAB

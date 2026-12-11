@@ -130,6 +130,18 @@ func printPII(a *apk.APK) {
 	}
 }
 
+func printTrackers(zr *zip.Reader) {
+	info := apk.InspectTrackers(zr)
+	if len(info.Findings) == 0 {
+		fmt.Println("Trackers: (none)")
+		return
+	}
+	fmt.Printf("Trackers (%d):\n", len(info.Findings))
+	for _, f := range info.Findings {
+		fmt.Printf("  %-25s %-12s %s\n", f.SDK, f.Category, f.Evidence)
+	}
+}
+
 func printSignature(apkPath string) {
 	cmd := exec.Command("apksigner", "verify", "--print-certs", apkPath)
 	out, err := cmd.CombinedOutput()

@@ -18,7 +18,7 @@
 | # | Команда | Что | Сложность | `f < 1` |
 |---|---|---|---|---|
 | **1** | `wta optimize --strip` | debug-символы из `.so` (`debug/elf`) | ⭐⭐ | да |
-| **2** | `wta inspect --trackers` | analytics/ads SDK (по DEX) | ⭐⭐⭐ | да |
+| ~~2~~ | ~~`wta inspect --trackers`~~ | ~~analytics/ads SDK~~ | ~~⭐⭐⭐~~ | ✅ `internal/apk/trackers.go` |
 | **3** | `wta serve` | HTTP API (`POST /build` → APK) | ⭐⭐ | да |
 | **4** | `wta optimize --split` | split APK (ABI / density) | ⭐⭐⭐ | да |
 | **5** | `wta convert --apks` | split APKs | ⭐⭐⭐ | да |
