@@ -28,6 +28,11 @@ make check          # build + go test ./... (одна команда)
 ./bin/wta sign build/app.apk --v1 --v2 --v3 --v4 -ks release.pem -o build/app-signed.apk
 ```
 
+## Externals (javajive, apksigner, ...)
+
+См. [EXTERNALS.md](EXTERNALS.md). `make apk` бандлит `javajive`/`apksigner`/`objcopy`/
+`strip`/`termux-elf-cleaner`/`apktool`/`jadx` в `bin/wta.apk` (`externals/`).
+
 ## Требования (Termux)
 
 **Обязательно (1 строка):**

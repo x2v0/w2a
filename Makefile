@@ -57,12 +57,18 @@ clean-all: clean
 	@echo "[OK] bin/ cleaned"
 
 # ─── APK (zip of bin/wta; NOT an Android APK — wta is a CLI) ───
-apk: build
-	@rm -f $(BIN_DIR)/wta.apk
-	@cd $(BIN_DIR) && zip -q wta.apk wta
-	@echo "[OK] $(BIN_DIR)/wta.apk (zip, not Android)"
+EXTERNALS := $(HOME)/go/bin/javajive /data/data/com.termux/files/usr/bin/apksigner /data/data/com.termux/files/usr/bin/objcopy /data/data/com.termux/files/usr/bin/strip /data/data/com.termux/files/usr/bin/termux-elf-cleaner /data/data/com.termux/files/usr/bin/apktool /data/data/com.termux/files/usr/bin/jadx
 
-# ─── Release (git tag + gh release) ───
+apk: build
+	@rm -rf $(BIN_DIR)/externals $(BIN_DIR)/wta.apk
+	@mkdir -p $(BIN_DIR)/externals
+	@for f in $(EXTERNALS); do \
+	  if [ -x "$$f" ]; then cp -L "$$f" $(BIN_DIR)/externals/ 2>/dev/null || true; fi; \
+	done
+	@cp EXTERNALS.md $(BIN_DIR)/externals/ 2>/dev/null || true
+	@cd $(BIN_DIR) && zip -qr wta.apk wta externals
+	@echo "[OK] $(BIN_DIR)/wta.apk (zip, not Android; wta + externals: javajive/apksigner/objcopy/strip/termux-elf-cleaner/apktool/jadx)"
+
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 release: apk
 	@V=$(VERSION); \
@@ -71,7 +77,7 @@ release: apk
 	  git push origin $$V 2>&1 || true; \
 	  sha256sum $(BIN_DIR)/wta.apk > $(BIN_DIR)/wta.apk.sha256; \
 	  gh release create $$V $(BIN_DIR)/wta.apk $(BIN_DIR)/wta.apk.sha256 \
-	    --title "$$V" --notes "wta CLI (Go, 100% Termux). wta.apk is a zip, not Android." \
+	    --title "$$V" --notes "wta CLI (Go, 100% Termux). wta.apk is a zip (not Android): wta + externals (javajive/apksigner/objcopy/strip/termux-elf-cleaner/apktool/jadx)." \
 	    --latest 2>&1 || gh release upload $$V $(BIN_DIR)/wta.apk $(BIN_DIR)/wta.apk.sha256 --clobber; \
 	  echo "[OK] release $$V (wta.apk + sha256)"
 
