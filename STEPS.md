@@ -14,10 +14,11 @@
 - **Идеология** — Swiss knife for APK / CLI / Termux package (`AGENTS.md`, `GOALS.md`, `STEPS.md`, `README.md`).
 - **Обнуление** — git history → 1 коммит (`3a17fa5`); теги/ветки/WebToApp-наследие удалены.
 - **`Version`** — `0.2.0` (`cmd/wta/version.go`; ранее `4.5.0` — исправлено).
+- **`v0.2.1`** — тег + `release.yml` + `make release` (`wta_0.2.1_aarch64.deb`, `Packages` `0.2.1`, `gh release` Latest).
 
 ## ⏳ Next (альфа → платформы)
 
-1. **`v0.2.1`** — тег + `release.yml` + `make release` (`Version = 0.2.0`).
+1. **Платформы** — `linux/amd64` (WSL — первый), `linux/arm64`, `linux/arm`, `linux/386`, `darwin`, `windows`, `android/arm|amd64`.
 2. **Платформы (после альфы):**
    - `linux/amd64` (WSL — **первый**), `linux/arm64`, `linux/arm`, `linux/386`;
    - `darwin/amd64`, `darwin/arm64`;
