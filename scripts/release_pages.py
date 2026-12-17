@@ -53,14 +53,13 @@ def h(p):
 files = {
     "extras/binary-aarch64/Packages": bin_a64 / "Packages",
     "extras/binary-aarch64/Packages.xz": bin_a64 / "Packages.xz",
-    "extras/Contents-aarch64.xz": work / "dists" / "termux" / "extras" / "Contents-aarch64.xz",
 }
 rel = f"""Codename: termux
 Version: 1
 Architectures: aarch64
 Description: termux repository
 Suite: termux
-Date: 2026-12-17 18:00:00 UTC
+Date: Thu, 17 Dec 2026 18:00:00 UTC
 Components: extras
 MD5Sum:
 """
