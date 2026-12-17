@@ -71,6 +71,13 @@ FileProvider + FLAG_GRANT_READ_URI_PERMISSION + filename sanitizer. Not for wta 
 - **Новый `MCP`-инструмент** → **`read_skill("mcp-tool")`** (схема, `inputSchema`, ошибки).
 - **Сборка APK** → **`read_skill("apk-build")`** (`make apk`, `wta sign`, `apksigner verify`).
 
+## Идеология (жёстко)
+1. **`wta` is Swiss knife for APK** — инструмент для работы с APK (build/sign/inspect/diff/optimize/convert/decompile/…), не web-to-app, не Android-приложение, не «конструктор приложений».
+2. **`wta` is CLI** — командная строка (Go binary `bin/wta`), не GUI, не Android-приложение. `bin/wta.apk` — zip (CLI + externals), не Android APK.
+3. **`wta` is Termux package** — распространяется через `pkg install wta` (основной канал, `https://x2v0.github.io/wta-repo/`); `gh release` — вторичный. Сборка пакетов — только на GitHub; `make release` локально — обновляет `x2v0/wta-repo` (`gh-pages`).
+4. **Платформы:** альфа — `aarch64` (Termux/Android). После альфы — `linux/amd64` (WSL — первый), `linux/arm64`, `darwin/amd64|arm64`, `windows/amd64`, `android/arm|amd64`. Externals — только доступные на платформе (`javajive` — pure Go, везде; Termux — полный набор).
+5. **100% Go, без Gradle** — сборка APK на телефоне/ПК (`wta build` + `wta sign` pure Go), альтернатива Android Studio (для `custom` — JDK/SDK опционально).
+
 ## Приоритеты (сверху вниз)
 1. **Корректность** (тесты, `apksigner verify`, `make check`). **Никогда** не «зелёный» тест на битом APK.
 2. **Правила `AGENTS.md`** (`~/deepsick/AGENTS.md`, `#-1`–`#47`). **Если** правило мешает — **скажи**, **не** **обходи**.

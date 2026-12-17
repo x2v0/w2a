@@ -6,7 +6,6 @@ GO      ?= go
 BIN_DIR ?= bin
 CMDS    ?= wta
 
-
 all: build
 
 # ─── Help ────────────────────────────────────────────────────
@@ -26,7 +25,8 @@ help:  ## Show this help
 	@echo "  clean      rm -rf bin/"
 	@echo "  clean-all  clean + [OK]"
 	@echo "  apk        Build bin/wta.apk (zip: wta + externals)"
-	@echo "  release    apk + git tag + gh release"
+	@echo "  pkg        Build .deb (Termux package, dpkg-deb)"
+	@echo "  release    apk + pkg + gh release + wta-repo (gh-pages)"
 
 # ─── Build ───────────────────────────────────────────────────
 build:
@@ -59,6 +59,7 @@ clean-all: clean
 	@echo "[OK] bin/ cleaned"
 
 # ─── APK (zip of bin/wta; NOT an Android APK — wta is a CLI) ───
+# Termux (alpha): hardcoded paths. Other platforms (linux/amd64, darwin, windows) — after alpha.
 EXTERNALS := $(HOME)/go/bin/javajive /data/data/com.termux/files/usr/bin/apksigner /data/data/com.termux/files/usr/bin/objcopy /data/data/com.termux/files/usr/bin/strip /data/data/com.termux/files/usr/bin/termux-elf-cleaner /data/data/com.termux/files/usr/bin/apktool /data/data/com.termux/files/usr/bin/jadx
 
 apk: build
@@ -72,15 +73,24 @@ apk: build
 	@echo "[OK] $(BIN_DIR)/wta.apk (zip, not Android; wta + externals: javajive/apksigner/objcopy/strip/termux-elf-cleaner/apktool/jadx)"
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
-release: apk
-	@V=$(VERSION); \
-	  case "$$V" in v*) ;; *) V="v$$V" ;; esac; \
-	  git tag -f $$V 2>/dev/null || true; \
-	  git push origin $$V 2>&1 || true; \
-	  sha256sum $(BIN_DIR)/wta.apk > $(BIN_DIR)/wta.apk.sha256; \
-	  gh release create $$V $(BIN_DIR)/wta.apk $(BIN_DIR)/wta.apk.sha256 \
-	    --title "$$V" --notes "wta CLI (Go, 100% Termux). wta.apk is a zip (not Android): wta + externals (javajive/apksigner/objcopy/strip/termux-elf-cleaner/apktool/jadx)." \
-	    --latest 2>&1 || gh release upload $$V $(BIN_DIR)/wta.apk $(BIN_DIR)/wta.apk.sha256 --clobber; \
-	  echo "[OK] release $$V (wta.apk + sha256)"
 
-.PHONY: apk release
+# ─── pkg: .deb (Termux package) ─────────────────────────────
+# Builds wta_<ver>_<arch>.deb from wta.yml via dpkg-deb.
+# Alpha: Architecture=aarch64 (from wta.yml). Other platforms — after alpha.
+PKG_NAME    := $(shell python3 -c 'import re;print(re.search(r"Package:\s*(\S+)",open("wta.yml").read()).group(1))')
+PKG_VERSION := $(shell python3 -c 'import re;print(re.search(r"Version:\s*(\S+)",open("wta.yml").read()).group(1))')
+PKG_ARCH    := $(shell python3 -c 'import re;print(re.search(r"Architecture:\s*(\S+)",open("wta.yml").read()).group(1))')
+PKG_DEB     := $(PKG_NAME)_$(PKG_VERSION)_$(PKG_ARCH).deb
+
+pkg: build
+	@python3 scripts/pkg.py
+	@echo "[OK] $(BIN_DIR)/$(PKG_DEB)"
+
+# ─── release: apk + pkg + gh release + x2v0/wta-repo (gh-pages) ───
+# Primary channel: https://x2v0.github.io/wta-repo/ (pkg install wta)
+# Secondary: gh release (x2v0/w2a) — .apk zip + .deb + .sha256
+release: apk pkg
+	@python3 scripts/release_pages.py $(VERSION)
+	@echo "[OK] release $(VERSION)"
+
+.PHONY: all build test check test-v fmt vet clean clean-all apk pkg release help

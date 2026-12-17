@@ -2,6 +2,14 @@
 
 **Go CLI** для сборки APK из `wta.yaml` на телефоне (Termux). **Без** Gradle, **без** Android Studio, **без** JDK для подписи (v2 — pure Go). **Сборка** — **~20 сек**, **APK** — **29–77 КБ**.
 
+## Идеология
+
+1. **`wta` is Swiss knife for APK** — инструмент для работы с APK (build/sign/inspect/diff/optimize/convert/decompile/…), не web-to-app, не Android-приложение.
+2. **`wta` is CLI** — Go binary `bin/wta`; `bin/wta.apk` — zip (CLI + externals), не Android APK.
+3. **`wta` is Termux package** — `pkg install wta` (основной канал, `https://x2v0.github.io/wta-repo/`); `gh release` — вторичный.
+4. **Платформы:** альфа — `aarch64` (Termux/Android); после — `linux/amd64` (WSL), `linux/arm64`, `darwin/amd64|arm64`, `windows/amd64`, `android/arm|amd64`.
+5. **100% Go, без Gradle** — `wta build` + `wta sign` pure Go, альтернатива Android Studio.
+
 ## Что это
 
 `w2a` — **инструмент** + **шаблоны** + **библиотека** для упаковки HTML/JS в Android APK. **Один** бинарник `wta` + **pure Go signing**. **`make check`** — одна команда (build + test).

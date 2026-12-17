@@ -29,6 +29,11 @@
 | **4** | `deepsick` MCP | `/mcp` stateless HTTP 2026 (не `wta`) | ⭐⭐⭐⭐ | да |
 
 ## 📝 Принципы
+- **Swiss knife for APK:** инструмент для работы с APK (не web-to-app, не Android-приложение).
+- **CLI:** `bin/wta`; `bin/wta.apk` — zip (не Android APK).
+- **Termux package:** `pkg install wta` — основной канал (`https://x2v0.github.io/wta-repo/`); `gh release` — вторичный.
+- **Платформы:** альфа `aarch64`; после — `linux/amd64` (WSL), `linux/arm64`, `darwin`, `windows`, `android/arm|amd64`.
+- **100% Go, без Gradle:** `wta build` + `wta sign` pure Go.
 - **Hipp (#27):** любая ошибка → тест.
 - **1:1 AOSP:** `~/tmp/aosp-apksig`.
 - **`make check` (#41):** build + test.

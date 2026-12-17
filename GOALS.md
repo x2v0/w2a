@@ -4,6 +4,11 @@
 
 ## Принципы
 
+- **Swiss knife for APK:** wta — инструмент для работы с APK (build/sign/inspect/diff/optimize/convert/decompile/…), не web-to-app, не Android-приложение.
+- **CLI:** Go binary `bin/wta`; `bin/wta.apk` — zip (CLI + externals), не Android APK.
+- **Termux package:** `pkg install wta` — основной канал (`https://x2v0.github.io/wta-repo/`); `gh release` — вторичный. Пакеты — только на GitHub; `make release` локально обновляет `x2v0/wta-repo` (`gh-pages`).
+- **Платформы:** альфа — `aarch64` (Termux/Android). После — `linux/amd64` (WSL), `linux/arm64`, `darwin/amd64|arm64`, `windows/amd64`, `android/arm|amd64`. Externals — только доступные на платформе.
+- **100% Go, без Gradle:** `wta build` + `wta sign` pure Go — альтернатива Android Studio.
 - **Tool only:** `cmd/wta/` + `internal/` + `shells/go-webview/`. Никаких `docs/`, `modules/`, `sample-bundles/`, `scaffold`, `mtapi-debug`.
 - **1:1 AOSP:** v2/v3/v3.1/v4 — порт `platform/tools/apksig` (Java → Go), без гаданий (#3, #10, #33).
 - **Hipp (#27):** любая ошибка → тест. `TestV2Sign` — Hipp-style (`apksigner verify --verbose`).
