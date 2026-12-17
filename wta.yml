@@ -1,0 +1,15 @@
+control:
+  Package: wta
+  Version: 0.2.0
+  Architecture: aarch64
+  Description: Swiss knife for APK (build/sign/inspect/diff/serve).
+  Maintainer: x2v0
+  Homepage: https://github.com/x2v0/w2a
+  installation_prefix: /data/data/com.termux/files/usr
+data_files:
+  bin/wta:
+    source: bin/wta
+    perm: "755"
+  share/wta/EXTERNALS.md:
+    source: EXTERNALS.md
+    perm: "644"
