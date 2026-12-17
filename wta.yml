@@ -1,6 +1,6 @@
 control:
   Package: wta
-  Version: 0.2.0
+  Version: 0.2.1
   Architecture: aarch64
   Description: Swiss knife for APK (build/sign/inspect/diff/serve).
   Maintainer: x2v0
