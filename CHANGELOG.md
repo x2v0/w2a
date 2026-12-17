@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-12-17 — v0.2.2 (pkg paths + Version 0.2.1)
+
+### Fixed
+- `scripts/pkg.py`: полные Termux-пути в `.deb` — `./data/data/com.termux/files/usr/bin/wta`, `./data/data/com.termux/files/usr/share/wta/EXTERNALS.md` (было `./bin/wta` → `dpkg` → `/bin/wta` read-only; было `./data/bin/wta` → `$PREFIX/data/bin/wta`).
+- `scripts/pkg.py`: `.sha256` (`bin/wta_<ver>_<arch>.deb.sha256`).
+- `cmd/wta/version.go`: `Version = "0.2.1"` (было `0.2.0`).
+- `STEPS.md`: актуализирован (v0.2.1 release, `pkg install wta` 0.2.1, пути, платформы).
+- `.deb` в `wta-repo` — `dists/termux/extras/binary-aarch64/` (`Packages`, `Release` валидный `Date` RFC 2822, `Packages.xz` удалён).
+
+### Notes
+- `pkg install wta` — `0.2.1` (Termux, `$PREFIX/bin/wta`).
+- `apt` — `Candidate: 0.2.1`, `Installed: 0.2.1`.
+- `wta version` — `0.2.1` (Version), `0.2.0`? — **нет** (Version = 0.2.1).
+
 ## 2026-12-17 — v0.2.1 (Version fix)
 
 ### Fixed
