@@ -45,12 +45,6 @@ Description: Swiss knife for APK (build/sign/inspect/diff/serve).
 (bin_a64 / "Packages").write_text(pkg_body, encoding="utf-8")
 subprocess.run(["gzip", "-kf", str(bin_a64 / "Packages")], check=True)
 
-# 3. Contents-aarch64 (опционально)
-(work / "dists" / "termux" / "extras" / "Contents-aarch64").write_text(
-    "usr/bin/wta
-", encoding="utf-8")
-subprocess.run(["gzip", "-kf", str(work / "dists" / "termux" / "extras" / "Contents-aarch64")], check=True)
-
 # 4. Release (Termux: хэши для Packages/Packages.xz/Contents)
 def h(p):
     b = p.read_bytes()
@@ -59,7 +53,6 @@ def h(p):
 files = {
     "extras/binary-aarch64/Packages": bin_a64 / "Packages",
     "extras/binary-aarch64/Packages.xz": bin_a64 / "Packages.xz",
-    "extras/Contents-aarch64": work / "dists" / "termux" / "extras" / "Contents-aarch64",
     "extras/Contents-aarch64.xz": work / "dists" / "termux" / "extras" / "Contents-aarch64.xz",
 }
 rel = f"""Codename: termux
