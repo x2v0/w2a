@@ -66,6 +66,8 @@ else
 EXTERNALS := $(HOME)/go/bin/javajive
 endif
 
+VERSION ?= $(shell git describe --tags --exact-match 2>/dev/null || git describe --tags --always --dirty 2>/dev/null || echo dev)
+
 apk: build
 	@rm -rf $(BIN_DIR)/externals $(BIN_DIR)/wta.apk
 	@mkdir -p $(BIN_DIR)/externals
@@ -76,7 +78,6 @@ apk: build
 	@cd $(BIN_DIR) && zip -qr wta.apk wta externals
 	@echo "[OK] $(BIN_DIR)/wta.apk (zip, not Android; wta + externals: javajive/apksigner/objcopy/strip/termux-elf-cleaner/apktool/jadx)"
 
-	VERSION ?= $(shell git describe --tags --exact-match 2>/dev/null || git describe --tags --always --dirty 2>/dev/null || echo dev)
 
 # ─── pkg: .deb (Termux package) ─────────────────────────────
 # Builds wta_<ver>_<arch>.deb from wta.yml via dpkg-deb.
