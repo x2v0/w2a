@@ -24,7 +24,7 @@ if work.exists():
     "#!/data/data/com.termux/files/usr/bin/sh\nexit 0\n", encoding="utf-8")
 os.chmod(work / "DEBIAN" / "postinst", 0o755)
 
-bin_dir = work / "data" / "bin"
+bin_dir = work / "bin"
 bin_dir.mkdir(parents=True, exist_ok=True)
 src = pathlib.Path("bin/wta")
 if not src.exists():
@@ -32,7 +32,7 @@ if not src.exists():
 (bin_dir / "wta").write_bytes(src.read_bytes())
 os.chmod(bin_dir / "wta", 0o755)
 
-share = work / "data" / "share" / "wta"
+share = work / "share" / "wta"
 share.mkdir(parents=True, exist_ok=True)
 ext = pathlib.Path("EXTERNALS.md")
 if ext.exists():
@@ -44,3 +44,4 @@ r = subprocess.run(["dpkg-deb", "--build", str(work), str(out)], capture_output=
 if r.returncode != 0:
     print(r.stdout); print(r.stderr, file=sys.stderr); sys.exit(1)
 print(f"[OK] {out} ({out.stat().st_size} bytes)")
+subprocess.run(["sha256sum", str(out)], stdout=open(str(out) + ".sha256", "w"), check=True)
