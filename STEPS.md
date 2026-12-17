@@ -1,32 +1,29 @@
-# STEPS.md — wta (ближайшие шаги)
+# STEPS.md — wta (актуальные шаги)
 
-## ✅ Закрыто (8 направлений + текущая сессия 2026-12-11)
-- **1. `wta sign --v3`** — ✅ 1:1 AOSP (V3SchemeSigner).
-- **2. `wta sign --v3.1`** — ✅ MVP (rotation + lineage, `138e1cd`).
-- **3. `wta sign --v4`** — ✅ `.idsig` + Merkle tree (Hipp closed).
-- **4. `wta inspect --security`** — ✅ `InspectSecurity` (debuggable/cleartext/exported).
-- **5. `wta optimize --zipalign`** — ✅ pure Go (4K/16K).
-- **6. `wta diff --security`** — ✅ Hipp gate (exit 1 on regression).
-- **7. `wta convert --aab`** — ✅ MVP (proto manifest + resources.pb).
-- **8. `wta init --from-apk`** — ✅ `initFromAPK`.
-- **9. `wta inspect --permissions`** — ✅ классификация (dangerous/normal/signature/unknown) + JSON (`d58025d`).
-- **10. `wta inspect --pii`** — ✅ assets scan (email/phone/AWS/AIza/token), masked (`d58025d`).
-- **11. `fix(signing)`** — ✅ `Sign` facade (pure Go apksig v1/v2/v3/v4) + `Generate` (`415e30b`).
-- **12. `decompile` / `dex2jar` / `inspect-javajive`** — ✅ javajive (pure Go) + `--jadx` (`de9f618`, `8ce9f7f`).
-- **13. `inspect --root-detect`/`--ssl-pinning`/`--anti-debug`/`--emulator`/`--proxy`/`--frida-detect`/`--xposed-detect`/`--resources`** — ✅ (`6e30d2c`, `d3f52db`).
-- **14. `serve`** — ✅ HTTP API `POST /build` -> APK (`6e30d2c`).
-- **15. `decompile --jadx`/`--mode`/`--analysis-budget`/`--structured`** — ✅ (`de9f618`, session 3).
-- **16. `jimage2jar` / `inspect-class` / `serial`** — ✅ javajive wrappers (session 3).
-- **17. `optimize --split` / `convert --apks` / `modify` + `WriteAXML` fix** — ✅ (`2d3c722`, `ae92193`).
+**wta — Swiss knife for APK.** CLI (Go). Termux package (`pkg install wta`). Альфа — `aarch64`.
 
-## ⏳ Next steps (швейцарский нож)
+## ✅ Готово (HEAD `623fa69`)
 
-| # | Команда | Что | Сложность | `f < 1` |
-|---|---|---|---|---|
-| **1** | `wta install --rish` | install via Shizuku | ⭐ | да |
-| **2** | `wta logs <pkg>` | logcat по пакету (нужен Shizuku) | ⭐ | да |
-| **3** | `toc.pb` (protobuf) | полный APK Set (bundletool) | ⭐⭐⭐ | да |
-| **4** | `deepsick` MCP | `/mcp` stateless HTTP 2026 (не `wta`) | ⭐⭐⭐⭐ | да |
+- **Идеология** — закреплена: `AGENTS.md`, `GOALS.md`, `STEPS.md`, `README.md`.
+- **`make pkg`** — `.deb` (`scripts/pkg.py`, `dpkg-deb`, `bin/wta_0.2.0_aarch64.deb`).
+- **`make release`** — `apk` + `pkg` + `gh release` (`x2v0/w2a`) + `x2v0/wta-repo` (`gh-pages`: `Packages`, `Packages.gz`, `wta.deb`, `wta.list`) — `scripts/release_pages.py`.
+- **Workflows** — `.github/workflows/ci.yml` (`make check`), `release.yml` (`make pkg` → `gh release`).
+- **Обнуление** — git history → 1 коммит (`3a17fa5`), теги/ветки/WebToApp-наследие — удалены.
+- **`make check`** — PASS.
+
+## ⏳ Next (альфа → платформы)
+
+1. **Проверка `make release`** — тег `v0.2.0`, `gh release`, `wta-repo` (`gh-pages`), `pkg install wta` на устройстве.
+2. **Платформы (после альфы):**
+   - `linux/amd64` (WSL — **первый**), `linux/arm64`, `linux/arm`, `linux/386`;
+   - `darwin/amd64`, `darwin/arm64`;
+   - `windows/amd64`, `windows/arm64`;
+   - `android/arm`, `android/amd64` (эмулятор).
+   - `EXTERNALS` — условно (`ifeq ($(GOOS),android)` → Termux-пути; иначе — `$(PATH)`/`$(HOME)/go/bin`; `javajive` — pure Go, везде).
+   - `wta.yml` `Architecture` — генерировать под целевую платформу.
+3. **Сборка пакетов — только на GitHub** (CI). `make release` локально — **проверка**.
+4. **`release.yml`** — `gh release` (вторичный); `wta-repo` — **вручную** (`make release`).
+5. **Теги** — `v0.2.0` (после проверки).
 
 ## 📝 Принципы
 - **Swiss knife for APK:** инструмент для работы с APK (не web-to-app, не Android-приложение).

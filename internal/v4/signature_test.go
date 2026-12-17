@@ -84,7 +84,7 @@ func TestV4Signature_Roundtrip(t *testing.T) {
 	}
 	v := V4Signature{Version: CurrentVersion, HashingInfo: hi.ToBytes(), SigningInfos: sisBytes}
 	var buf bytes.Buffer
-	if err := v.WriteTo(&buf); err != nil {
+	if _, err := v.WriteTo(&buf); err != nil {
 		t.Fatal(err)
 	}
 	got, err := ReadFrom(&buf)

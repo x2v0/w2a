@@ -195,15 +195,21 @@ type V4Signature struct {
 	SigningInfos []byte
 }
 
-func (v V4Signature) WriteTo(w io.Writer) error {
-	if _, err := w.Write(int32LE(v.Version)); err != nil {
-		return err
+func (v V4Signature) WriteTo(w io.Writer) (int64, error) {
+	var n int64
+	w1, err := w.Write(int32LE(v.Version))
+	n += int64(w1)
+	if err != nil {
+		return n, err
 	}
-	if _, err := w.Write(lp(v.HashingInfo)); err != nil {
-		return err
+	w2, err := w.Write(lp(v.HashingInfo))
+	n += int64(w2)
+	if err != nil {
+		return n, err
 	}
-	_, err := w.Write(lp(v.SigningInfos))
-	return err
+	w3, err := w.Write(lp(v.SigningInfos))
+	n += int64(w3)
+	return n, err
 }
 
 func ReadFrom(r io.Reader) (V4Signature, error) {
