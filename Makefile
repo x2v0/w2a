@@ -60,7 +60,11 @@ clean-all: clean
 
 # ─── APK (zip of bin/wta; NOT an Android APK — wta is a CLI) ───
 # Termux (alpha): hardcoded paths. Other platforms (linux/amd64, darwin, windows) — after alpha.
+ifeq ($(GOOS),android)
 EXTERNALS := $(HOME)/go/bin/javajive /data/data/com.termux/files/usr/bin/apksigner /data/data/com.termux/files/usr/bin/objcopy /data/data/com.termux/files/usr/bin/strip /data/data/com.termux/files/usr/bin/termux-elf-cleaner /data/data/com.termux/files/usr/bin/apktool /data/data/com.termux/files/usr/bin/jadx
+else
+EXTERNALS := $(HOME)/go/bin/javajive
+endif
 
 apk: build
 	@rm -rf $(BIN_DIR)/externals $(BIN_DIR)/wta.apk
@@ -72,7 +76,7 @@ apk: build
 	@cd $(BIN_DIR) && zip -qr wta.apk wta externals
 	@echo "[OK] $(BIN_DIR)/wta.apk (zip, not Android; wta + externals: javajive/apksigner/objcopy/strip/termux-elf-cleaner/apktool/jadx)"
 
-VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+	VERSION ?= $(shell git describe --tags --exact-match 2>/dev/null || git describe --tags --always --dirty 2>/dev/null || echo dev)
 
 # ─── pkg: .deb (Termux package) ─────────────────────────────
 # Builds wta_<ver>_<arch>.deb from wta.yml via dpkg-deb.
